@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="276" viewBox="0 0 650 138" fill="none">
+<defs>
+  <!-- An original five-letter mark. The intermittent cuts echo the artist's RGB logo. -->
+  <path id="type" fill-rule="evenodd" d="M0 0H37V44L79 0H124L68 55 101 120H61L41 79 37 83V120H0Z
+   M112 120 161 0H211L260 120H218L212 102H157L150 120ZM167 75H202L184.5 29Z
+   M220 0H265L291 48 318 0H361L310 79V120H271V79Z
+   M370 120V0H422L445 66 469 0H520V120H484V49L458 120H431L406 49V120Z
+   M532 0H578L602 35 626 0H670L626 58 671 120H625L600 82 573 120H529L576 58Z"/>
+  <g id="base" transform="translate(21 9) skewX(-9) scale(.902 1)">
+    <use href="#type" transform="translate(-3.3 .8)" fill="#ff2038"/>
+    <use href="#type" transform="translate(3.5 -0.6)" fill="#00edff"/>
+    <use href="#type" fill="#f8f8f6"/>
+  </g>
+  <clipPath id="main">
+    <path d="M0 0H650V27H0ZM0 29H650V41H0ZM0 44H650V69H0ZM0 74H650V79H0ZM0 80H650V105H0ZM0 107H650V140H0Z"/>
+  </clipPath>
+  <clipPath id="left">
+    <path d="M0 27H650V29H0ZM0 69H650V74H0ZM0 105H650V107H0Z"/>
+  </clipPath>
+  <clipPath id="right">
+    <path d="M0 41H650V44H0ZM0 79H650V80.5H0Z"/>
+  </clipPath>
+  <clipPath id="skip"><path d="M8 96H86V99H8ZM448 14H612V17H448ZM105 48H206V50H105ZM270 117H475V119H270Z"/></clipPath>
+</defs>
+<g clip-path="url(#main)"><use href="#base"/></g>
+<g clip-path="url(#left)"><use href="#base" x="-6"/></g>
+<g clip-path="url(#right)"><use href="#base" x="6"/></g>
+<g clip-path="url(#skip)"><use href="#base" x="8"/></g>
+<g fill="#fff"><path d="M5 26H78V27H5ZM96 52H119V53H96ZM284 41H328V42H284ZM514 16H592V17H514ZM569 97H643V98H569ZM362 120H445V121H362Z"/></g>
+<path fill="#00ecff" d="M55 65H113V66H55ZM145 87H223V88H145ZM267 104H335V105H267ZM336 70H410V71H336ZM381 39H494V40H381ZM523 48H577V49H523ZM602 117H647V119H602Z"/>
+<path fill="#ff2038" d="M0 87H29V89H0ZM124 45H172V46H124ZM218 116H257V118H218ZM301 69H356V71H301ZM457 75H498V76H457ZM583 30H649V31H583Z"/>
+<path fill="#08080b" d="M20 34H39V35H20ZM118 108H175V109H118ZM202 26H241V27H202ZM266 102H284V103.5H266ZM374 60H429V61H374ZM493 70H571V71H493ZM564 107H607V108H564Z"/>
+</svg>
