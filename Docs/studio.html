@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; media-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://yiislbhmlupuvjwkfnfk.supabase.co; media-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="theme-color" content="#060607"><title>KayMX — Private Studio</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="studio.css"><link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <script defer src="studio-config.js"></script><script defer src="studio-audio.js"></script><script defer src="studio.js"></script>
@@ -11,7 +11,26 @@
 <body class="studio-page">
 <header class="studio-header"><div class="studio-frame"><a href="index.html" class="studio-logo" aria-label="KayMX website"><img src="images/mark.webp" alt="KayMX"></a><p class="micro">Private beat studio</p><button id="sign-out" type="button" class="cta secondary" hidden>Sign out</button></div></header>
 <main class="studio-frame">
-<section class="studio-login" id="login-panel"><p class="micro studio-cyan">KayMX / Owner access</p><h1>Studio<span>.</span></h1><p>Sign in with your authorized Google account to manage your beats.</p><button id="google-login" type="button" class="cta primary">Continue with Google</button><p class="studio-note" id="login-status" role="status"></p><a href="beats.html" class="studio-back">← Back to beats</a></section>
+<section class="studio-login" id="login-panel">
+<p class="micro studio-cyan">KayMX / Owner access</p><h1>Studio<span>.</span></h1>
+<form id="login-form" class="studio-auth-form">
+<p class="studio-note">Sign in with your authorized email and password. Authenticator verification is required.</p>
+<label>Email address<input id="login-email" type="email" autocomplete="username" required maxlength="254" placeholder="Your email"></label>
+<label>Password<input id="login-password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Your password"></label>
+<button id="login-submit" type="submit" class="cta primary">Sign in</button>
+</form>
+<section id="mfa-panel" hidden aria-label="Two-factor authentication">
+<h2 id="mfa-heading">Two-factor authentication</h2><p class="studio-note" id="mfa-info"></p>
+<button id="mfa-enroll" class="cta primary" type="button" hidden>Set up authenticator</button>
+<label id="mfa-factor-list" hidden>Authenticator<select id="mfa-factors"></select></label>
+<div id="mfa-setup" hidden>
+<img id="mfa-qr" alt="Authenticator enrollment QR code" width="210" height="210" hidden>
+<label>Setup key<input id="mfa-secret" type="text" readonly autocomplete="off" spellcheck="false"></label>
+<button id="mfa-copy" class="cta secondary" type="button">Copy setup key</button>
+</div>
+<form id="mfa-verify" class="studio-auth-form" hidden><label>Authenticator code<input id="mfa-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000"></label><button id="mfa-submit" type="submit" class="cta primary">Verify &amp; enter studio</button></form>
+</section>
+<p class="studio-note" id="login-status" role="status" aria-live="polite"></p><a href="beats.html" class="studio-back">← Back to beats</a></section>
 <section id="workspace" hidden>
 <div class="studio-heading"><div><p class="micro studio-cyan">KayMX production</p><h1>Beat studio<span>.</span></h1><p>Upload, refine and publish only your selected preview.</p></div><a class="cta secondary" href="beats.html" target="_blank" rel="noopener">View public store ↗</a></div>
 <div class="studio-grid">
