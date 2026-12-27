@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060607">
+<title>KayMX — Official Music | Freestyle Sessions</title>
+<meta name="description" content="South African artist and producer KayMX. Explore Freestyle Sessions Vol. 1–3, singles and collaborations on Spotify and YouTube Music.">
+<meta property="og:title" content="KayMX — Official Music">
+<meta property="og:description" content="Flowstate, Smooth and Xeno. Explore Freestyle Sessions and the full KayMX discography.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="images/xeno.webp">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="images/kaymx.webp" as="image" fetchpriority="high">
+<link rel="preload" href="fonts/DMMono_400Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  document.documentElement.classList.add("js");
+  let mode;
+  try { mode = localStorage.getItem("km-motion") } catch {}
+  if ((mode || (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on")) === "off")
+    document.documentElement.classList.add("still");
+</script>
+<script defer src="catalogue.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="glyphs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <symbol id="spotify" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="11.5" fill="currentColor"/>
+    <g fill="none" stroke="var(--cut, #090909)" stroke-linecap="round">
+      <path stroke-width="2.1" d="M5.15 8.63C8.95 7.41 15.66 7.58 19.2 9.81"/>
+      <path stroke-width="1.72" d="M5.95 12.1C9.98 10.94 14.65 11.26 17.89 13.25"/>
+      <path stroke-width="1.43" d="M6.65 15.38C10.38 14.45 13.74 14.64 16.7 16.38"/>
+    </g>
+  </symbol>
+  <symbol id="ytmusic" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="11.5" fill="currentColor"/>
+    <circle cx="12" cy="12" r="7" stroke="var(--cut,#090909)" fill="none" stroke-width="1.12"/>
+    <path d="M10.1 8.26 16.15 12l-6.05 3.74z" fill="var(--cut,#090909)"/>
+  </symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M5.8 4.34c0-1.28 1.11-1.92 2.18-1.26l12.4 7.66c.98.61.98 1.91 0 2.52l-12.4 7.66c-1.07.66-2.18.02-2.18-1.26z" fill="currentColor"/></symbol>
+  <symbol id="record" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5.5 12A6.5 6.5 0 0 1 12 5.5M18.5 12a6.5 6.5 0 0 1-6.5 6.5"/></g></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M2 5h3m3 0h14M2 12h3m3 0h14M2 19h3m3 0h14" stroke="currentColor" stroke-width="1.8"/></symbol>
+</defs>
+</svg>
+<a class="skip" href="#music">Skip to music</a>
+<header class="masthead">
+  <div class="frame header-inner">
+    <a class="brand" href="#home" aria-label="KayMX home"><img width="1536" height="1536" src="images/mark.webp" alt="KayMX"></a>
+    <nav class="navigation" id="navigation" aria-label="Main">
+      <a href="#home" aria-current="location">Home</a>
+      <a href="#music">Music</a>
+      <a href="#singles">Singles</a>
+      <a href="#about">About</a>
+    </nav>
+    <div class="platforms">
+      <a aria-label="KayMX on Spotify" title="Spotify" href="https://open.spotify.com/artist/6prfqpcr1GqbNasJZBSW8H" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#spotify"/></svg></a>
+      <a aria-label="KayMX on YouTube Music" title="YouTube Music" href="https://music.youtube.com/channel/UCnBvF9Gp6NME3i_KgfBWWSA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#ytmusic"/></svg></a>
+      <button class="menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Open menu"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="hero" id="home" aria-label="KayMX">
+    <div class="scene" aria-hidden="true">
+      <div class="photo">
+        <img class="hoodie" src="images/kaymx.webp" alt="" width="1893" height="831" fetchpriority="high">
+        <div class="crest"><img alt="" src="images/mark-rgb.webp" width="1536" height="1536"></div>
+        <i class="disturb"></i>
+      </div>
+    </div>
+    <div class="frame hero-inner">
+      <div class="hero-copy">
+        <p class="role micro"><i class="tricolor" aria-hidden="true"></i>Artist &amp; Producer</p>
+        <h1><span class="sr">KayMX</span><span class="word" aria-hidden="true"><img src="images/kaymx-type.svg" width="1300" height="276" alt=""></span></h1>
+        <p class="announce">Freestyle Sessions Vol. 3 <span class="dash">—</span> <strong>Xeno</strong> <span class="out">Out now</span></p>
+        <div class="buttons">
+          <button class="cta primary" type="button" data-release="xeno" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play"/></svg>Listen now</button>
+          <a class="cta secondary" href="#music"><svg aria-hidden="true"><use href="#record"/></svg>Discography</a>
+        </div>
+      </div>
+    </div>
+    <div class="frame hero-foot">
+      <a href="#music" class="explore micro"><span class="mouse" aria-hidden="true"></span>Scroll to explore</a>
+      <button class="motion micro" type="button" aria-label="Animated effects" aria-pressed="true" title="Toggle animated effects"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="fx-state">FX ON</span></button>
+    </div>
+  </section>
+  <section id="music" class="frame block" aria-labelledby="series-label">
+    <div class="heading">
+      <h2 id="series-label" data-reveal><span>Freestyle Sessions</span><i class="tricolor" aria-hidden="true"></i></h2>
+      <button class="track-toggle micro" aria-pressed="true" aria-controls="collection" type="button"><svg aria-hidden="true"><use href="#bars"/></svg>Tracklists<span class="switch" aria-hidden="true"></span></button>
+    </div>
+    <div class="collection" id="collection"></div>
+    <noscript>
+      <p>Freestyle Sessions Vol. 3 — Xeno &nbsp; <a href="https://open.spotify.com/album/0OBAKLYVEgBDY3lO5n3XjR">Spotify</a> / <a href="https://music.youtube.com/browse/MPREb_ZUud5ykmIks">YouTube Music</a></p>
+      <p>Freestyle Sessions Vol. 2 — Smooth &nbsp; <a href="https://open.spotify.com/album/0iBvXhPUwdchKgWvR5L3zk">Spotify</a> / <a href="https://music.youtube.com/browse/MPREb_URnbMmyhjFJ">YouTube Music</a></p>
+      <p>Freestyle Sessions Vol. 1 — Flowstate &nbsp; <a href="https://open.spotify.com/album/4Eq4xiskdhCuVg4dHBkXNy">Spotify</a> / <a href="https://music.youtube.com/browse/MPREb_owdcGTQppO0">YouTube Music</a></p>
+    </noscript>
+  </section>
+  <section id="singles" class="frame block" aria-labelledby="singles-label">
+    <div class="heading">
+      <h2 id="singles-label" data-reveal><span>Singles &amp; Collabs</span><i class="tricolor" aria-hidden="true"></i></h2>
+    </div>
+    <ul class="singles-list"></ul>
+  </section>
+  <section id="about" class="frame block" aria-labelledby="about-label">
+    <div class="studio" data-reveal><img src="images/studio.webp" alt="Headphones resting on a sampler under red and cyan studio lights" loading="lazy" width="1536" height="1024"></div>
+    <div class="bio" data-reveal>
+      <h2 id="about-label"><span>About KayMX</span><i class="tricolor" aria-hidden="true"></i></h2>
+      <p>KayMX is a South African artist and producer. The 19 tracks on <em>Freestyle Sessions</em> span three releases in three months, from October’s <em>Flowstate</em> through <em>Smooth</em> in November to <em>Xeno</em> in December.</p>
+      <p>Beyond the solo series, KayMX teamed up with WheresCaleb? on <em>Kaapstad Kings</em> and produced <em>Gave My Heart</em>.</p>
+      <div class="buttons">
+        <a class="cta secondary" href="https://open.spotify.com/artist/6prfqpcr1GqbNasJZBSW8H" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#spotify"/></svg>Spotify</a>
+        <a class="cta secondary" href="https://music.youtube.com/channel/UCnBvF9Gp6NME3i_KgfBWWSA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#ytmusic"/></svg>YouTube Music</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="frame">
+  <a class="brand" href="#home" aria-label="KayMX home"><img width="2048" height="2048" src="images/ink.png" alt="KayMX"></a>
+  <small class="micro">© 2026 KayMX</small>
+  <a class="micro" href="#home">Back to top</a>
+</footer>
+<dialog id="listen" aria-labelledby="selected-name" aria-describedby="selected-context">
+  <div class="picker">
+    <button type="button" class="close" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <img id="selected-image" width="500" height="500" alt="">
+    <div class="details">
+      <p class="micro" id="selected-label"></p>
+      <h2 id="selected-name"></h2>
+      <p id="selected-context"></p>
+      <p class="stamp" id="selected-meta"></p>
+    </div>
+    <p class="prompt micro">Listen on</p>
+    <div class="choices">
+      <a class="choice spotify" id="selected-spotify" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#spotify"/></svg>Spotify</a>
+      <a class="choice youtube" id="selected-youtube" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#ytmusic"/></svg>YouTube Music</a>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>
