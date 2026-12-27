@@ -1,28 +1,57 @@
 -- KayMX studio: install in a dedicated Supabase project. No service/secret keys needed in the website.
--- Configure the single allowed Google email separately in the SQL editor (see SETUP.md).
+-- Configure the manually provisioned owner account separately (see SETUP.md).
 begin;
 create schema if not exists kaymx_private;
 revoke all on schema kaymx_private from public, anon, authenticated;
 grant usage on schema kaymx_private to authenticated;
 create table if not exists kaymx_private.studio_owner (
   singleton boolean primary key default true check (singleton),
-  email text not null check (email = lower(email) and length(email) between 3 and 254)
+  email text not null check (email = lower(email) and length(email) between 3 and 254),
+  owner_user_id uuid references auth.users(id) on delete set null
 );
 alter table kaymx_private.studio_owner enable row level security;
 revoke all on kaymx_private.studio_owner from anon, authenticated, public;
 
--- Uses verified Auth records, not user-editable metadata or client-side checks.
-create or replace function kaymx_private.is_owner() returns boolean
+create or replace function kaymx_private.is_owner_account() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from auth.users u
-      join kaymx_private.studio_owner own on own.email = lower(u.email)
-      join auth.identities i on i.user_id = u.id and i.provider = 'google'
-    where u.id = (select auth.uid()) and u.email_confirmed_at is not null
+      join kaymx_private.studio_owner own on own.owner_user_id = u.id and own.email = lower(u.email)
+      join auth.identities i on i.user_id = u.id and i.provider = 'email'
+    where u.id = (select auth.uid()) and u.email_confirmed_at is not null and not u.is_anonymous
   );
+$$;
+revoke all on function kaymx_private.is_owner_account() from public, anon, authenticated;
+grant execute on function kaymx_private.is_owner_account() to authenticated;
+
+-- Enrollment eligibility is a boolean only; it gives no access to masters, drafts or publishing.
+create or replace function public.kaymx_can_enroll() returns boolean
+language sql stable security invoker set search_path = '' as $$
+  select kaymx_private.is_owner_account();
+$$;
+revoke all on function public.kaymx_can_enroll() from public, anon, authenticated;
+grant execute on function public.kaymx_can_enroll() to authenticated;
+
+-- All existing data/storage write boundaries call this function. Password-only AAL1 is not enough.
+-- Current server-managed auth session and verified TOTP factor are also required.
+create or replace function kaymx_private.is_owner() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select kaymx_private.is_owner_account()
+    and coalesce((select auth.jwt()->>'aal') = 'aal2', false)
+    and exists (
+      select 1 from auth.sessions s
+        where s.user_id = (select auth.uid())
+          and s.id::text = (select auth.jwt()->>'session_id')
+          and (s.not_after is null or s.not_after > now())
+    )
+    and exists (
+      select 1 from auth.mfa_factors f
+        where f.user_id = (select auth.uid()) and f.factor_type = 'totp' and f.status = 'verified'
+    );
 $$;
 revoke all on function kaymx_private.is_owner() from public, anon, authenticated;
 grant execute on function kaymx_private.is_owner() to authenticated;
+
 -- Exposed RPC is an invoker wrapper, with the privileged lookup in a non-exposed schema.
 create or replace function public.kaymx_is_owner() returns boolean
 language sql stable security invoker set search_path = '' as $$
@@ -55,6 +84,11 @@ drop policy if exists "Studio owner only" on public.kaymx_studio_drafts;
 create policy "Studio owner only" on public.kaymx_studio_drafts for all to authenticated
 using ((select kaymx_private.is_owner()) and owner_id = (select auth.uid()))
 with check ((select kaymx_private.is_owner()) and owner_id = (select auth.uid()) and master_path like owner_id::text || '/' || id::text || '/master.%');
+
+drop policy if exists "Require MFA for drafts" on public.kaymx_studio_drafts;
+create policy "Require MFA for drafts" on public.kaymx_studio_drafts as restrictive
+for all to authenticated using ((select auth.jwt()->>'aal') = 'aal2')
+with check ((select auth.jwt()->>'aal') = 'aal2');
 
 -- Only deliberately published metadata and the separately generated excerpt.
 -- No original names, master paths, waveform arrays or owner tokens in this table.
