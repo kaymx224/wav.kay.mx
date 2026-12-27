@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; media-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="theme-color" content="#060607"><title>KayMX — Private Studio</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="studio.css"><link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<script defer src="studio-config.js"></script><script defer src="studio-audio.js"></script><script defer src="studio.js"></script>
+</head>
+<body class="studio-page">
+<header class="studio-header"><div class="studio-frame"><a href="index.html" class="studio-logo" aria-label="KayMX website"><img src="images/mark.webp" alt="KayMX"></a><p class="micro">Private beat studio</p><button id="sign-out" type="button" class="cta secondary" hidden>Sign out</button></div></header>
+<main class="studio-frame">
+<section class="studio-login" id="login-panel"><p class="micro studio-cyan">KayMX / Owner access</p><h1>Studio<span>.</span></h1><p>Sign in with your authorized Google account to manage your beats.</p><button id="google-login" type="button" class="cta primary">Continue with Google</button><p class="studio-note" id="login-status" role="status"></p><a href="beats.html" class="studio-back">← Back to beats</a></section>
+<section id="workspace" hidden>
+<div class="studio-heading"><div><p class="micro studio-cyan">KayMX production</p><h1>Beat studio<span>.</span></h1><p>Upload, refine and publish only your selected preview.</p></div><a class="cta secondary" href="beats.html" target="_blank" rel="noopener">View public store ↗</a></div>
+<div class="studio-grid">
+<aside class="studio-panel studio-library"><div class="studio-panel-title"><h2>Library</h2><button id="new-beat" class="cta secondary" type="button">+ New</button></div><p class="studio-note">Private master files and saved drafts.</p><div id="draft-list" class="draft-list"></div></aside>
+<div class="studio-panel editor">
+<section id="upload-panel"><h2>Upload a beat</h2><p class="studio-note">WAV, MP3, FLAC, M4A or OGG. Maximum 50 MB. Your original is stored privately.</p><button type="button" id="choose-file" class="upload-zone"><strong>Choose audio file</strong><span id="file-name">Select your master beat</span></button><input id="master-file" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg" hidden><button id="upload" class="cta primary" type="button" disabled>Upload private master</button><progress id="upload-progress" max="100" value="0" hidden></progress></section>
+<section id="editor-panel" hidden><div class="studio-panel-title"><h2>Beat details</h2><span id="draft-state" class="micro studio-cyan"></span></div>
+<form id="beat-form"><div class="field-grid"><label class="wide">Beat name<input id="beat-title" maxlength="150" required placeholder="Enter beat name"></label><label>Genre<input id="beat-genre" maxlength="80" placeholder="e.g. Hip-hop" required></label><label>Subgenre<input id="beat-subgenre" maxlength="80" placeholder="e.g. Trap"></label><label>Key<input id="beat-key" maxlength="40" placeholder="e.g. A minor"></label><label>BPM<input id="beat-bpm" type="number" min="20" max="400" step="0.1" placeholder="140"></label></div>
+<div class="editor-divider"></div><div class="studio-panel-title"><h2>Preview editor</h2><span class="micro" id="preview-length"></span></div><p class="studio-note">Select a 2–45 second excerpt. A one-second fade is applied at both ends.</p>
+<div class="wave-box"><canvas id="waveform" width="960" height="200" aria-label="Beat waveform and selected preview"></canvas><div class="wave-axis"><span>0:00</span><span id="full-duration"></span></div></div>
+<div class="trim-fields"><div><label for="start-range">Start position</label><input id="start-range" type="range" min="0" step="0.01" value="0"><label class="seconds-label" for="start-sec">Start (seconds)<input id="start-sec" type="number" min="0" step="0.01" required></label></div><div><label for="end-range">End position</label><input id="end-range" type="range" min="2" step="0.01" value="45"><label class="seconds-label" for="end-sec">End (seconds)<input id="end-sec" type="number" min="2" step="0.01" required></label></div></div>
+<div class="studio-actions"><button id="audition" type="button" class="cta secondary">Generate &amp; listen</button><button id="save-draft" type="button" class="cta secondary">Save draft</button><button id="publish" type="submit" class="cta primary">Publish preview</button></div><audio id="preview-player" controls preload="none" hidden aria-label="Audition generated excerpt"></audio><p id="preview-status" class="studio-note" role="status"></p>
+</form><div class="editor-divider"></div><button id="unpublish" class="cta secondary" hidden type="button">Unpublish from store</button></section>
+<p class="studio-status" role="status" id="studio-status"></p>
+</div></div></section>
+</main><footer class="studio-frame studio-footer"><span>KayMX</span><span>Private studio</span></footer>
+</body></html>
