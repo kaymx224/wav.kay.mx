@@ -8,7 +8,7 @@ The existing static website remains public. `Docs/studio.html` is intentionally 
 2. In the **Supabase SQL editor**, insert the owner's actual Google email, not in GitHub:
 
    ```sql
-   insert into public.kaymx_studio_owner (singleton, email)
+   insert into kaymx_private.studio_owner (singleton, email)
    values (true, lower('OWNER_GOOGLE_EMAIL'))
    on conflict (singleton) do update set email = excluded.email;
    ```
