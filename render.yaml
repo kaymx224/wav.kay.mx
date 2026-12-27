@@ -1,0 +1,20 @@
+# KayMX on Render. Accept either the editable docs/ tree or the single-file homepage.
+services:
+  - type: web
+    name: kaymx-music
+    runtime: static
+    buildCommand: |
+      set -eu
+      if [ -f docs/app.js ] || [ ! -s index.html ]; then
+        test -s docs/index.html
+        test -s docs/style.css
+        test -s docs/catalogue.js
+        test -s docs/app.js
+        test -s docs/images/xeno.webp
+      else
+        test -s index.html
+        mkdir -p docs
+        cp index.html docs/index.html
+      fi
+    staticPublishPath: ./docs
+    autoDeployTrigger: commit
