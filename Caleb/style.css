@@ -6,3 +6,69 @@
 .js:not(.still) [data-reveal]{opacity:0;transform:translateY(16px);transition:opacity .65s,transform .65s}.js:not(.still) [data-reveal].visible{opacity:1;transform:none}.still *, .still *:before,.still *:after{animation:none!important;transition:none!important}.still{scroll-behavior:auto}
 @media(max-width:760px){:root{scroll-padding-top:75px}.wrap{width:90%}.navwrap{height:64px;gap:10px}.brand{width:88px;height:50px}.nav-listen{font-size:.68rem}.menu{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:9px 12px;font:600 .76rem var(--mono);text-transform:uppercase}.menu span{color:var(--ice)}nav{position:absolute;top:64px;left:0;right:0;background:#090e16f5;display:none;padding:10px 5% 18px;flex-direction:column;gap:0;border-bottom:1px solid var(--line)}nav.open{display:flex}nav a{padding:14px 5px;border-bottom:1px solid var(--line)}.hero{min-height:800px;min-height:max(740px,96svh);align-items:end}.portrait{inset:64px 0 26% 0}.portrait img{object-position:50% 35%}.portrait:after{background:linear-gradient(0deg,#070a10 0%,#070a10a0 21%,transparent 59%),linear-gradient(180deg,#070a1040,transparent 30%)}.hero-grid{padding:45vh 0 98px;padding-top:46svh}.hero-copy{width:100%;max-width:560px}.signal{font-size:.65rem;gap:7px}h1{height:145px;width:min(100%,510px);margin-left:-2%;margin-top:0;margin-bottom:-8px}.hero-foot{left:5%;right:5%;bottom:17px}.tagline{margin:12px 0 17px}.producer{font-size:.82rem;padding:6px 12px}.hero-actions{gap:8px}.btn{min-height:46px;padding:10px 15px;font-size:.74rem}.music,.about,.link{padding:65px 0}.section-heading{display:block}.section-heading .textlink,.section-heading p{display:inline-block;margin-top:16px}.featured{grid-template-columns:1fr}.featured-art{min-height:270px}.feature-text{font-size:clamp(3.6rem,13vw,6rem)}.feature-info{padding:24px}.track{grid-template-columns:38px minmax(0,1fr) 42px;gap:12px;padding:15px 4px}.track .time{display:none}.track strong{font-size:1rem}.track small{font-size:.8rem}.about{grid-template-columns:1fr;gap:32px}.about-photo{aspect-ratio:1.25}.socials{grid-template-columns:1fr}.socials>a{padding:17px}.list-heading{margin-top:32px}.list-heading>.micro{font-size:.62rem}footer{gap:8px;flex-wrap:wrap;padding:12px 0}footer .micro{font-size:.6rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* Afterdark city palette: sampled from the supplied cyan and crimson skyline. */
+:root {
+ --bg:#080b17;--panel:#11172a;--ink:#f6f4fc;--soft:#b1bdd5;
+ --gold:#ff5579;--ice:#65d9ff;--dark:#182441;--line:#7b9bd336;
+}
+.mast {background:#080b17eb;border-bottom-color:#4268a54f}
+.nav-listen{color:var(--ice)}
+.hero {background:#080b17}
+.city-bg {background:linear-gradient(90deg,#080b17d8 0%,#080b17a8 48%,#080b1788),url(assets/cape-town.webp) 70% 38%/cover;opacity:.55}
+.portrait {inset:0 0 0 41%;background:#080b17;container-type:size}
+.portrait-stage {
+ position:absolute;left:50%;top:0;transform:translateX(-50%);
+ width:max(100cqw,75cqh);aspect-ratio:1086/1448;
+}
+.portrait-stage>img {
+ width:100%;height:100%;object-fit:contain;object-position:center;
+ filter:none;
+}
+.portrait:after {
+ background:linear-gradient(90deg,#080b17 0%,#080b17b5 12%,transparent 32%),
+ linear-gradient(0deg,#080b17 0%,#080b1755 14%,transparent 34%),
+ linear-gradient(180deg,#080b1740 0%,transparent 25%);
+}
+/* Page-native logo sign: anchored to the same image coordinate plane on all screens. */
+.tower-sign {
+ position:absolute;left:65.0%;top:8.9%;width:13.1%;height:8.9%;
+ background:linear-gradient(150deg,#222133 0%,#171a2d 30%,#121522 68%,#1a2032);
+ clip-path:polygon(9% 15%,100% 0,94% 88%,0 100%);
+ display:grid;place-items:center;overflow:hidden;
+}
+.tower-sign-mark {
+ position:relative;width:92%;height:82%;overflow:hidden;
+ transform:rotate(-11deg) skewY(-2deg);
+ filter:drop-shadow(0 0 2px #ff153e) drop-shadow(0 0 5px #ff153e);
+ mix-blend-mode:screen;
+}
+.tower-sign-mark img {
+ position:absolute;width:100%;height:auto;top:49%;left:0;transform:translateY(-50%);
+ filter:grayscale(1) brightness(.85) sepia(1) saturate(40) hue-rotate(302deg);
+ mix-blend-mode:screen;
+}
+.hero:after {background:repeating-linear-gradient(0deg,transparent 0 4px,#7387ff12 5px 6px);opacity:.5}
+.producer {color:#ff91a8;border-left-color:var(--gold);background:#13203be5}
+.producer a,.bio p a{color:#ff91a8}
+.primary {background:var(--gold);color:#140813;border-color:var(--gold);box-shadow:0 0 16px #ff326b50}
+.primary:hover {background:var(--ice);color:#080b17}
+.outline {background:#11172bd4;border-color:#65d9ff66}
+.fx {background:#0f1831e0}
+.featured-art {background:linear-gradient(130deg,#0b0d20 0%,#161731da 40%,#321a4aa0 100%),url(assets/cape-town.webp) right 38%/cover}
+.featured-art:after {border-color:#65d9ff58}
+.track:hover {background:#18213d}
+.track .play,.social-symbol{color:#ff829e}
+.socials>a {background:linear-gradient(125deg,#17213a,#0e1224)}
+dialog {background:#11182b;box-shadow:0 0 45px #080b17}
+@keyframes logo-glitch{0%,90%,94%,100%{filter:drop-shadow(0 0 10px #080b17)}91%{filter:drop-shadow(-4px 0 #65d9ff) drop-shadow(4px 0 #ff3569)}92%{filter:drop-shadow(3px 0 #5d8dff)}}
+@media(max-width:760px){
+ .mast{background:#080b17f2}
+ nav{background:#0b1122fa}
+ .portrait{inset:64px 0 26% 0}
+ .portrait-stage{top:0}
+ .portrait:after{background:linear-gradient(0deg,#080b17 0%,#080b17a0 21%,transparent 57%),linear-gradient(180deg,#080b1730,transparent 24%)}
+ .hero-copy{padding-top:0}
+}
+
+@media(min-width:761px) and (max-width:1080px){.portrait-stage{top:23px}}
