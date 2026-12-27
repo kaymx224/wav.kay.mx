@@ -23,6 +23,8 @@
 </script>
 <script defer src="catalogue.js"></script>
 <script defer src="app.js"></script>
+<script defer src="store-config.js"></script>
+<script defer src="social.js"></script>
 </head>
 <body>
 <svg class="glyphs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -54,7 +56,9 @@
       <a href="#home" aria-current="location">Home</a>
       <a href="#music">Music</a>
       <a href="#singles">Singles</a>
+      <a href="beats.html">Beats</a>
       <a href="#about">About</a>
+      <a href="#link">Link</a>
     </nav>
     <div class="platforms">
       <a aria-label="KayMX on Spotify" title="Spotify" href="https://open.spotify.com/artist/6prfqpcr1GqbNasJZBSW8H" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#spotify"/></svg></a>
@@ -114,6 +118,29 @@
       <div class="buttons">
         <a class="cta secondary" href="https://open.spotify.com/artist/6prfqpcr1GqbNasJZBSW8H" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#spotify"/></svg>Spotify</a>
         <a class="cta secondary" href="https://music.youtube.com/channel/UCnBvF9Gp6NME3i_KgfBWWSA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#ytmusic"/></svg>YouTube Music</a>
+      </div>
+    </div>
+  </section>
+  <section id="link" class="frame block link-section" aria-labelledby="link-label">
+    <div class="heading">
+      <h2 id="link-label" data-reveal><span>Link</span><i class="tricolor" aria-hidden="true"></i></h2>
+    </div>
+    <div class="link-layout">
+      <div class="link-copy" data-reveal>
+        <h3>Let's make<br>something<span>.</span></h3>
+        <p>Artists, producers and creatives — get in touch for collaborations, music production or custom beats. Tell me what you're working on and let's build your sound.</p>
+        <a class="cta secondary" href="beats.html"><svg aria-hidden="true"><use href="#record"/></svg>Explore beats <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="social-stack" data-reveal>
+        <a data-social="instagram" class="social-card" target="_blank" rel="noopener noreferrer" hidden>
+          <span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.6" r=".8" fill="currentColor" stroke="none"/></svg></span>
+          <span class="social-label"><strong>Instagram</strong><span class="social-handle micro" data-handle></span><span>DM for collaborations &amp; beats</span></span><span class="social-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a data-social="tiktok" class="social-card" target="_blank" rel="noopener noreferrer" hidden>
+          <span class="social-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 3h2.8c.2 2.1 1.4 3.6 3.7 3.9v2.9a8.1 8.1 0 0 1-3.7-1.2v7a5.5 5.5 0 1 1-5.5-5.5c.3 0 .6 0 1 .1v3a2.5 2.5 0 1 0 1.7 2.4V3z"/></svg></span>
+          <span class="social-label"><strong>TikTok</strong><span class="social-handle micro" data-handle></span><span>Connect &amp; follow the creative process</span></span><span class="social-arrow" aria-hidden="true">↗</span>
+        </a>
+        <p class="social-pending" data-no-social>Contact links coming soon.</p>
       </div>
     </div>
   </section>

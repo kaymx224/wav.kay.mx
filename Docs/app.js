@@ -161,7 +161,7 @@ if ('IntersectionObserver' in window) {
   $$('[data-reveal]').forEach(el => observer.observe(el));
   root.classList.add('motion-ready');
 }
-const sections = $$('.navigation a').map(link => [link, $(link.hash)]);
+const sections = $$('.navigation a[href^="#"]').map(link => [link, $(link.hash)]).filter(([,section]) => section);
 let pending = false;
 function updateScroll() {
   pending = false;
