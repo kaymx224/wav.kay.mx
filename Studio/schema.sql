@@ -73,6 +73,8 @@ create table if not exists public.kaymx_studio_drafts (
   musical_key text not null default '' check (length(musical_key) <= 40),
   bpm numeric check (bpm between 20 and 400),
   price_cents integer check (price_cents between 0 and 999999999),
+  price_usd_cents integer check (price_usd_cents between 0 and 999999999),
+  price_gbp_pence integer check (price_gbp_pence between 0 and 999999999),
   preview_start numeric not null default 0,
   preview_end numeric not null,
   created_at timestamptz not null default now(),
@@ -101,6 +103,8 @@ create table if not exists public.kaymx_public_beats (
   musical_key text not null default '' check (length(musical_key) <= 40),
   bpm numeric check (bpm between 20 and 400),
   price_cents integer check (price_cents between 0 and 999999999),
+  price_usd_cents integer check (price_usd_cents between 0 and 999999999),
+  price_gbp_pence integer check (price_gbp_pence between 0 and 999999999),
   preview_path text not null check (preview_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.wav$' and split_part(preview_path, '/', 1) = id::text),
   preview_seconds double precision not null check (preview_seconds between 2 and 45),
   published_at timestamptz not null default now()
