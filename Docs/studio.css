@@ -6,3 +6,11 @@
 
 
 .studio-price-field{display:grid;gap:9px;border:0;padding:0;margin:0;min-width:0}.studio-price-field legend{font-size:.9rem;color:#d2d2d9;margin-bottom:8px;padding:0}.studio-price-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.studio-price-grid label{min-width:0}@media(max-width:540px){.studio-price-grid{grid-template-columns:1fr}}.studio-price-entry{display:flex;align-items:stretch;min-width:0;border:1px solid #ffffff31;border-radius:3px;background:#09090c}.studio-price-entry > span{display:grid;place-items:center;flex:0 0 42px;color:var(--cyan);font:700 1rem var(--mono);border-right:1px solid #ffffff31}.studio-page .studio-price-entry input:not([type=file]):not([type=range]){border:0;border-radius:0 3px 3px 0;flex:1;min-width:0}.studio-price-field .studio-note{margin:0;font-size:.8rem}.studio-price-field #update-price{justify-self:start;min-height:38px;padding-inline:12px;font-size:.75rem}
+
+/* Automatically calculated foreign prices are visually distinct from the base price. */
+.studio-page .studio-price-grid input[readonly]:not([type=file]):not([type=range]){color:var(--cyan);background:#0e1e22;cursor:default}
+.studio-price-grid label{font-size:.8rem}
+.studio-fx-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.studio-fx-row #fx-status{flex:1 1 190px;min-width:0;overflow-wrap:anywhere}
+.studio-fx-row #fx-status.error{color:#ff7b87}
+.studio-fx-row #refresh-rates{min-height:35px;padding-inline:10px;font-size:.72rem;white-space:nowrap}
