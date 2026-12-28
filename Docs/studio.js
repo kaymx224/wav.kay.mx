@@ -61,15 +61,15 @@
     await enterWorkspace();
   })});
   $('#mfa-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#mfa-secret').value);text(loginStatus,'Setup key copied. Keep it private.')}catch{$('#mfa-secret').select();text(loginStatus,'Select and copy the setup key manually.')}});
-  async function signOut(reload=true){try{if(session?.access_token)await authCall('logout?scope=local',{},await token())}catch{}clearSession();clearMFA();rows=[];publicRows.clear();current=null;decoded=null;file=null;revokeCandidate();if(reload)location.replace(location.pathname);else displayLogin();}
+  async function signOut(reload=true){try{if(session?.access_token)await authCall('logout?scope=local',{},await token())}catch{}clearSession();clearMFA();rows=[];publicRows.clear();fxRevision++;current=null;decoded=null;file=null;revokeCandidate();if(reload)location.replace(location.pathname);else displayLogin();}
   $('#sign-out').addEventListener('click',()=>authWork(()=>signOut()));
   async function init(){try{if(location.search||location.hash)history.replaceState(null,'',location.pathname);try{sessionStorage.removeItem('kaymx-studio-session-v1');sessionStorage.removeItem('kaymx-studio-pkce-v1')}catch{}if(!configured()){displayLogin('Private storage is not connected. Sign-in will become available after setup.');$('#login-submit').disabled=true;return}try{session=JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{session=null}if(!session){displayLogin();return;}await continueSession()}catch(e){clearSession();displayLogin(e.message||'Sign-in failed.',true)}}
-  function setBusy(value){busy=value;for(const id of ['new-beat','save-draft','audition','publish','unpublish','update-price','sign-out'])$( '#'+id).disabled=value;$('#master-file').disabled=value;$('#choose-file').disabled=value;$('#upload').disabled=value||!file;document.querySelectorAll('.draft-item').forEach(x=>x.disabled=value)}
+  function setBusy(value){busy=value;for(const id of ['new-beat','save-draft','audition','publish','unpublish','update-price','refresh-rates','beat-price','sign-out'])$( '#'+id).disabled=value;$('#master-file').disabled=value;$('#choose-file').disabled=value;$('#upload').disabled=value||!file;document.querySelectorAll('.draft-item').forEach(x=>x.disabled=value)}
   async function work(fn){if(busy)return;setBusy(true);try{await fn()}catch(e){say(e.message||'Something went wrong.',true)}finally{setBusy(false)}}
   async function refreshLibrary(){rows=await getRows('/rest/v1/'+draftTable+'?select=*&order=created_at.desc');publicRows=new Map((await getRows('/rest/v1/'+publicTable+'?select=id,preview_path,published_at')).map(r=>[r.id,r]));renderLibrary()}
   function renderLibrary(){const container=$('#draft-list');container.replaceChildren();if(!rows.length){const p=document.createElement('p');p.className='studio-note';p.textContent='No beats yet.';container.append(p);return;}for(const row of rows){const button=document.createElement('button');button.type='button';button.className='draft-item';button.disabled=busy;button.setAttribute('aria-current',String(current?.id===row.id));const name=document.createElement('span'),sub=document.createElement('small');name.textContent=row.title;sub.textContent=(publicRows.has(row.id)?'Published':'Draft')+' · '+format(Number(row.duration));button.append(name,sub);button.addEventListener('click',()=>work(async()=>{loadDraft(row);say('Draft opened.')}));container.append(button)}}
   function revokeCandidate(){if(candidateUrl)URL.revokeObjectURL(candidateUrl);candidateUrl=null;const a=$('#preview-player');a.pause();a.removeAttribute('src');a.load();a.hidden=true;$('#preview-status').textContent='';}
-  function newBeat(){current=null;decoded=null;file=null;revokeCandidate();$('#master-file').value='';$('#file-name').textContent='Select your master beat';$('#upload-panel').hidden=false;$('#editor-panel').hidden=true;$('#upload-progress').hidden=true;$('#upload').disabled=true;renderLibrary();say('');}
+  function newBeat(){fxRevision++;current=null;decoded=null;file=null;revokeCandidate();$('#master-file').value='';$('#file-name').textContent='Select your master beat';$('#upload-panel').hidden=false;$('#editor-panel').hidden=true;$('#upload-progress').hidden=true;$('#upload').disabled=true;renderLibrary();say('');}
   $('#new-beat').addEventListener('click',()=>{if(!busy)newBeat()});
   $('#choose-file').addEventListener('click',()=>$('#master-file').click());
   $('#master-file').addEventListener('change',e=>{file=e.target.files?.[0]||null;$('#file-name').textContent=file?file.name:'Select your master beat';$('#upload').disabled=!file||busy;});
@@ -78,7 +78,7 @@
   async function decode(blob){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('This browser does not support audio decoding. Use a recent Chrome or Safari browser.');const ctx=new AC();try{const b=await ctx.decodeAudioData(await blob.arrayBuffer());if(!b||b.duration<2||b.duration>900)throw new Error('Beats must be between 2 seconds and 15 minutes.');return b}catch(e){throw new Error(e.message.includes('Beats must')?e.message:'The browser could not decode this audio. Try a WAV or MP3 file.')}finally{await ctx.close().catch(()=>{})}}
   const allowedExt={mp3:'audio/mpeg',wav:'audio/wav',flac:'audio/flac',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',webm:'audio/webm'};
   $('#upload').addEventListener('click',()=>work(async()=>{if(!file)throw new Error('Choose your master beat first.');if(file.size>50000000)throw new Error('Maximum file size is 50 MB. Use a smaller master or upgrade your storage plan.');const ext=file.name.split('.').pop().toLowerCase();if(!allowedExt[ext])throw new Error('Choose a supported audio file.');const chosen=file;say('Validating audio…');const buffer=await decode(chosen);const id=crypto.randomUUID(),path=user.id+'/'+id+'/master.'+ext,progress=$('#upload-progress');progress.hidden=false;progress.value=0;say('Uploading your private master…');await uploadFile(masters,path,chosen,allowedExt[ext],p=>{progress.value=p});let draft;try{say('Scanning waveform…');const duration=Math.floor(buffer.duration*100)/100;draft={id,owner_id:user.id,master_path:path,original_name:chosen.name.slice(0,250),duration,waveform:audioTools.scan(buffer),title:chosen.name.replace(/\.[^.]+$/,'').trim().slice(0,150)||'Untitled beat',genre:'',subgenre:'',musical_key:'',bpm:null,price_cents:null,price_usd_cents:null,price_gbp_pence:null,preview_start:0,preview_end:Math.min(duration,45)};const data=await (await api('/rest/v1/'+draftTable,json('POST',draft,'return=representation'))).json();draft=data[0];}catch(e){try{await removeFile(masters,path)}catch{}throw e;}await refreshLibrary();loadDraft(draft);decoded=buffer;file=null;say('Private upload complete. Select the preview and add your beat details.');}));
-  function loadDraft(row){revokeCandidate();current={...row};decoded=null;$('#upload-panel').hidden=true;$('#editor-panel').hidden=false;$('#beat-title').value=row.title||'';$('#beat-genre').value=row.genre||'';$('#beat-subgenre').value=row.subgenre||'';$('#beat-key').value=row.musical_key||'';$('#beat-bpm').value=row.bpm??'';for(const [id,col] of [['beat-price','price_cents'],['beat-price-usd','price_usd_cents'],['beat-price-gbp','price_gbp_pence']])$('#'+id).value=row[col]==null?'':(Number(row[col])/100).toFixed(2);const d=Number(row.duration);$('#start-range').max=String(Math.max(0,round(d-2)));$('#start-sec').max=$('#start-range').max;$('#end-range').max=String(d);$('#end-sec').max=String(d);$('#full-duration').textContent=format(d);setSelection(Number(row.preview_start),Number(row.preview_end));updatePublished();renderLibrary()}
+  function loadDraft(row){revokeCandidate();current={...row};decoded=null;$('#upload-panel').hidden=true;$('#editor-panel').hidden=false;$('#beat-title').value=row.title||'';$('#beat-genre').value=row.genre||'';$('#beat-subgenre').value=row.subgenre||'';$('#beat-key').value=row.musical_key||'';$('#beat-bpm').value=row.bpm??'';for(const [id,col] of [['beat-price','price_cents'],['beat-price-usd','price_usd_cents'],['beat-price-gbp','price_gbp_pence']])$('#'+id).value=row[col]==null?'':(Number(row[col])/100).toFixed(2);const d=Number(row.duration);$('#start-range').max=String(Math.max(0,round(d-2)));$('#start-sec').max=$('#start-range').max;$('#end-range').max=String(d);$('#end-sec').max=String(d);$('#full-duration').textContent=format(d);setSelection(Number(row.preview_start),Number(row.preview_end));updatePublished();renderLibrary();void updateComputedPrices()}
   function updatePublished(){const pub=publicRows.has(current?.id);$('#draft-state').textContent=pub?'PUBLISHED':'DRAFT';$('#unpublish').hidden=!pub;$('#update-price').hidden=!pub;$('#publish').textContent=pub?'Update preview':'Publish preview'}
   function setSelection(start,end,changed){if(!current)return;const d=Number(current.duration);start=round(Number(start));end=round(Number(end));if(!Number.isFinite(start)||!Number.isFinite(end))return;start=Math.max(0,Math.min(start,round(d-2)));end=Math.max(2,Math.min(end,d));if(changed==='start'){end=Math.max(round(start+2),Math.min(end,round(start+45),d));}else if(changed==='end'){start=Math.max(0,Math.min(start,round(end-2)));start=Math.max(start,round(end-45));}else{end=Math.max(round(start+2),Math.min(end,round(start+45),d));}start=round(start);end=round(end);$('#start-range').value=$('#start-sec').value=String(start);$('#end-range').value=$('#end-sec').value=String(end);$('#preview-length').textContent=(Math.round((end-start)*100)/100).toFixed(2)+' / 45 SEC';draw(start,end);revokeCandidate();}
   function selection(){const a=Number($('#start-sec').value),b=Number($('#end-sec').value);return audioTools.validateSelection(a,b,Number(current.duration))}
@@ -88,11 +88,100 @@
   async function generate(){const [a,b]=selection(),buf=await ensureMaster();return audioTools.encodePreview(buf,a,b)}
   $('#audition').addEventListener('click',()=>work(async()=>{revokeCandidate();say('Generating your faded excerpt…');const result=await generate();candidateUrl=URL.createObjectURL(result.blob);const player=$('#preview-player');player.src=candidateUrl;player.hidden=false;$('#preview-status').textContent=result.seconds.toFixed(2)+' seconds · 1-second fade in and fade out';await player.play().catch(()=>{});say('Preview ready to audition.');}));
   function priceCents(id='beat-price',code='ZAR'){const input=$('#'+id),raw=input.value.trim();if(input.validity?.badInput)throw new Error(`Enter a valid price in ${code}.`);if(raw==='')return null;if(!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(raw))throw new Error(`Enter a non-negative ${code} price with up to two decimal places.`);const cents=Math.round(Number(raw)*100);if(!Number.isSafeInteger(cents)||cents<0||cents>999999999)throw new Error(`${code} price is outside the supported range.`);return cents}
-  function prices(){return {price_cents:priceCents(),price_usd_cents:priceCents('beat-price-usd','USD'),price_gbp_pence:priceCents('beat-price-gbp','GBP')}}
-  function details(requireGenre=false){const title=$('#beat-title').value.trim(),genre=$('#beat-genre').value.trim(),subgenre=$('#beat-subgenre').value.trim(),musical_key=$('#beat-key').value.trim(),raw=$('#beat-bpm').value,bpm=raw===''?null:Number(raw);if(!title||title.length>150)throw new Error('Enter a beat name.');if(requireGenre&&!genre)throw new Error('Enter a genre before publishing.');if(bpm!==null&&(!Number.isFinite(bpm)||bpm<20||bpm>400))throw new Error('BPM must be between 20 and 400.');return {title,genre,subgenre,musical_key,bpm,...prices()}}
-  async function saveDraft(requireGenre=false){const [preview_start,preview_end]=selection(),payload={...details(requireGenre),preview_start,preview_end};const data=await (await api('/rest/v1/'+draftTable+'?id=eq.'+encodeURIComponent(current.id),json('PATCH',payload,'return=representation'))).json();if(!data[0])throw new Error('Draft unavailable.');current=data[0];return current}
+  // ECB reference rates via Frankfurter; only currency codes are requested.
+  // Never send a beat price, user identity, credential or Supabase header to the FX API.
+  const fxUrl='https://api.frankfurter.dev/v2/rates?base=zar&quotes=usd,gbp&providers=ecb';
+  const fxMaxAge=7*86400000,fxCacheAge=15*60000;
+  let fxCache=null,fxFetchedAt=0,fxPromise=null,fxRevision=0,fxRetryAt=0;
+  const fxStatus=$('#fx-status');
+  const fxMessage=(message,error=false)=>text(fxStatus,message,error);
+  function validRateDate(value){
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+    const stamp=Date.parse(value+'T00:00:00Z'),today=Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00Z');
+    return Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===value&&stamp<=today&&today-stamp<=fxMaxAge;
+  }
+  function parseRates(data){
+    if(!Array.isArray(data))throw new Error('Invalid exchange-rate response.');
+    const result={};
+    for(const code of ['USD','GBP']){
+      const matches=data.filter(row=>row?.base==='ZAR'&&row.quote===code);
+      const row=matches[0];
+      if(matches.length!==1||!validRateDate(row.date)||typeof row.rate!=='number'||!Number.isFinite(row.rate)||row.rate<=0||row.rate>10000)throw new Error('Current exchange rates are unavailable.');
+      result[code]=row.rate;
+      if(result.date&&result.date!==row.date)throw new Error('Exchange-rate dates do not match.');
+      result.date=row.date;
+    }
+    return result;
+  }
+  async function getFxRates(force=false){
+    if(fxPromise)return fxPromise;
+    if(!force&&fxCache&&Date.now()-fxFetchedAt<fxCacheAge&&validRateDate(fxCache.date))return fxCache;
+    if(!force&&Date.now()<fxRetryAt)throw new Error('Exchange rates unavailable. Select Refresh rates to retry.');
+    fxCache=null;
+    fxPromise=(async()=>{
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+      try{
+        const response=await fetch(fxUrl,{method:'GET',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+        if(!response.ok)throw new Error('Exchange-rate provider unavailable.');
+        const rates=parseRates(await response.json());
+        fxCache=rates;fxFetchedAt=Date.now();fxRetryAt=0;
+        return rates;
+      }catch(e){fxRetryAt=Date.now()+5000;throw new Error('Latest exchange rates are unavailable. Select Refresh rates to retry; saved prices are unchanged.')}
+      finally{clearTimeout(timer)}
+    })();
+    try{return await fxPromise}finally{fxPromise=null}
+  }
+  // Work with the API rate's decimal representation in integer minor units so an
+  // exact multiple of 5 remains unchanged; never round down from a non-multiple.
+  function roundUpPrice(cents,rate){
+    if(!Number.isSafeInteger(cents)||cents<0||cents>999999999||typeof rate!=='number'||!Number.isFinite(rate)||rate<=0||rate>10000)throw new Error('Invalid conversion input.');
+    const [mantissa,exp='0']=String(rate).toLowerCase().split('e'),[whole,fraction='']=mantissa.split('.');
+    const scale=fraction.length-Number(exp);
+    const digits=BigInt(whole+fraction),numerator=scale<0?digits*10n**BigInt(-scale):digits,denominator=scale>0?10n**BigInt(scale):1n;
+    const step=500n*denominator,product=BigInt(cents)*numerator,result=((product+step-1n)/step)*500n;
+    if(result>999999999n)throw new Error('Converted price is outside the supported range.');
+    return Number(result);
+  }
+  function convertedPrices(cents,rates){
+    return {price_cents:cents,price_usd_cents:cents==null||cents===0?cents:roundUpPrice(cents,rates.USD),price_gbp_pence:cents==null||cents===0?cents:roundUpPrice(cents,rates.GBP)};
+  }
+  function showConverted(payload,rates){
+    for(const [id,col] of [['beat-price-usd','price_usd_cents'],['beat-price-gbp','price_gbp_pence']])$('#'+id).value=payload[col]==null?'':(payload[col]/100).toFixed(2);
+    if(payload.price_cents===null)fxMessage('Enter a rand price to calculate international prices.');
+    else if(payload.price_cents===0)fxMessage('Zero rand gives zero dollars and pounds.');
+    else fxMessage('ECB via Frankfurter · '+rates.date+' · R1 = $'+rates.USD+' / £'+rates.GBP);
+  }
+  function clearConverted(){$('#beat-price-usd').value='';$('#beat-price-gbp').value=''}
+  async function updateComputedPrices(force=false){
+    const revision=++fxRevision;
+    if(!current)return;
+    let cents;
+    try{cents=priceCents()}catch(e){clearConverted();fxMessage(e.message,true);return}
+    if(cents===null||cents===0){showConverted(convertedPrices(cents));return}
+    clearConverted();fxMessage('Fetching the latest exchange rates…');
+    try{
+      const rates=await getFxRates(force);
+      if(revision!==fxRevision||!current)return;
+      showConverted(convertedPrices(cents,rates),rates);
+    }catch(e){if(revision===fxRevision&&current){clearConverted();fxMessage(e.message,true)}}
+  }
+  $('#beat-price').addEventListener('input',()=>{void updateComputedPrices()});
+  $('#refresh-rates').addEventListener('click',()=>{if(!busy)void updateComputedPrices(true)});
+  async function prices(){
+    const cents=priceCents(),revision=++fxRevision;
+    if(cents===null||cents===0){const result=convertedPrices(cents);showConverted(result);return result}
+    if(!fxCache||Date.now()-fxFetchedAt>=fxCacheAge)fxMessage('Checking latest exchange rates…');
+    try{
+      const rates=await getFxRates();
+      if(revision!==fxRevision||priceCents()!==cents)throw new Error('The rand price changed. Review the calculated prices and try again.');
+      const result=convertedPrices(cents,rates);showConverted(result,rates);
+      return result;
+    }catch(e){if(revision===fxRevision){clearConverted();fxMessage(e.message,true)}throw e}
+  }
+  async function details(requireGenre=false){const title=$('#beat-title').value.trim(),genre=$('#beat-genre').value.trim(),subgenre=$('#beat-subgenre').value.trim(),musical_key=$('#beat-key').value.trim(),raw=$('#beat-bpm').value,bpm=raw===''?null:Number(raw);if(!title||title.length>150)throw new Error('Enter a beat name.');if(requireGenre&&!genre)throw new Error('Enter a genre before publishing.');if(bpm!==null&&(!Number.isFinite(bpm)||bpm<20||bpm>400))throw new Error('BPM must be between 20 and 400.');return {title,genre,subgenre,musical_key,bpm,...await prices()}}
+  async function saveDraft(requireGenre=false){const [preview_start,preview_end]=selection(),payload={...await details(requireGenre),preview_start,preview_end};const data=await (await api('/rest/v1/'+draftTable+'?id=eq.'+encodeURIComponent(current.id),json('PATCH',payload,'return=representation'))).json();if(!data[0])throw new Error('Draft unavailable.');current=data[0];return current}
   $('#save-draft').addEventListener('click',()=>work(async()=>{await saveDraft();await refreshLibrary();say('Draft details and selection saved privately.');}));
-  $('#update-price').addEventListener('click',()=>work(async()=>{if(!current||!publicRows.has(current.id))throw new Error('Publish your beat before updating its public prices.');const payload=prices(),id=encodeURIComponent(current.id);const draft=await (await api('/rest/v1/'+draftTable+'?id=eq.'+id,json('PATCH',payload,'return=representation'))).json();if(!draft[0])throw new Error('Draft unavailable.');current={...current,...payload};try{const published=await (await api('/rest/v1/'+publicTable+'?id=eq.'+id,json('PATCH',payload,'return=representation'))).json();if(!published[0])throw new Error('Beat is no longer published.');}catch(e){throw new Error('Private prices saved, but the public update failed. Try Update public prices again.')}await refreshLibrary();updatePublished();say(Object.values(payload).every(value=>value===null)?'Public prices cleared — Request quote.':'Public prices updated — no audio re-upload required.');}));
+  $('#update-price').addEventListener('click',()=>work(async()=>{if(!current||!publicRows.has(current.id))throw new Error('Publish your beat before updating its public prices.');const payload=await prices(),id=encodeURIComponent(current.id);const draft=await (await api('/rest/v1/'+draftTable+'?id=eq.'+id,json('PATCH',payload,'return=representation'))).json();if(!draft[0])throw new Error('Draft unavailable.');current={...current,...payload};try{const published=await (await api('/rest/v1/'+publicTable+'?id=eq.'+id,json('PATCH',payload,'return=representation'))).json();if(!published[0])throw new Error('Beat is no longer published.');}catch(e){throw new Error('Private prices saved, but the public update failed. Try Update public prices again.')}await refreshLibrary();updatePublished();say(Object.values(payload).every(value=>value===null)?'Public prices cleared — Request quote.':'Public prices updated — no audio re-upload required.');}));
   $('#beat-form').addEventListener('submit',e=>{e.preventDefault();work(async()=>{const draft=await saveDraft(true);say('Generating the public excerpt…');const result=await generate(),path=draft.id+'/'+crypto.randomUUID()+'.wav',old=publicRows.get(draft.id);say('Uploading the preview only…');await uploadFile(previews,path,result.blob,'audio/wav');const payload={id:draft.id,title:draft.title,genre:draft.genre,subgenre:draft.subgenre,musical_key:draft.musical_key,bpm:draft.bpm,price_cents:draft.price_cents,price_usd_cents:draft.price_usd_cents,price_gbp_pence:draft.price_gbp_pence,preview_seconds:result.seconds,preview_path:path,published_at:new Date().toISOString()};try{await api('/rest/v1/'+publicTable+'?on_conflict=id',json('POST',payload,'resolution=merge-duplicates,return=representation'));}catch(e){try{await removeFile(previews,path)}catch{}throw e}let stale=false;if(old&&old.preview_path!==path){try{await removeFile(previews,old.preview_path)}catch{stale=true}}await refreshLibrary();updatePublished();say(stale?'New preview published. An old public preview may remain in storage; remove it in Supabase.':'Published! Only your faded preview is now available on the public Beats page.');});});
   $('#unpublish').addEventListener('click',()=>work(async()=>{const old=publicRows.get(current.id);if(!old)return;await api('/rest/v1/'+publicTable+'?id=eq.'+encodeURIComponent(current.id),{method:'DELETE'});let stale=false;try{await removeFile(previews,old.preview_path)}catch{stale=true}await refreshLibrary();updatePublished();say(stale?'Removed from the catalogue. The old preview file needs manual removal in Supabase.':'Unpublished. Your original master stays private.');}));
   init();
