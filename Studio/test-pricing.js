@@ -41,7 +41,7 @@ const preview=uid+'/20000000-0000-4000-8000-000000000002.wav';
  get('#beat-price').value='';get('#beat-price-usd').value='';get('#beat-price-gbp').value='';get('#update-price').handlers.click({});await tick();await tick();assert.equal(pub.price_cents,null);assert.equal(pub.price_usd_cents,null);assert.equal(pub.price_gbp_pence,null);
  get('#beat-price').value='750.25';get('#beat-price-usd').value='50.01';get('#beat-price-gbp').value='40.02';get('#beat-form').handlers.submit({preventDefault(){}});await tick();await tick();assert.equal(pub.price_cents,75025);assert.equal(pub.price_usd_cents,5001);assert.equal(pub.price_gbp_pence,4002);assert.equal(masterUploads,1);
  // Simulate the public page consuming the real API fields.
- const ui=fakeDom(),cards=[
+ const cards=[
   {id:uid,title:'Priced fixture',genre:'Trap',bpm:140,musical_key:'Am',preview_path:preview,preview_seconds:30,price_cents:49999,price_usd_cents:2999,price_gbp_pence:2399},
   {id:'40000000-0000-4000-8000-000000000004',title:'Quote fixture',genre:'Trap',bpm:110,musical_key:'C',preview_path:'40000000-0000-4000-8000-000000000004/50000000-0000-4000-8000-000000000005.wav',preview_seconds:30,price_cents:null},
   {id:'60000000-0000-4000-8000-000000000006',title:'Zero fixture',genre:'Trap',bpm:110,musical_key:'C',preview_path:'60000000-0000-4000-8000-000000000006/70000000-0000-4000-8000-000000000007.wav',preview_seconds:30,price_cents:0},
@@ -49,20 +49,51 @@ const preview=uid+'/20000000-0000-4000-8000-000000000002.wav';
   {id:'a0000000-0000-4000-8000-000000000008',title:'GBP only fixture',genre:'Trap',bpm:110,musical_key:'C',preview_path:'a0000000-0000-4000-8000-000000000008/b0000000-0000-4000-8000-000000000009.wav',preview_seconds:30,price_cents:null,price_usd_cents:null,price_gbp_pence:0}];
  function Option(text,value){this.textContent=text;this.value=value;}
  const publicWindow={KAYMX_STORE:{salesMode:'dm'},KAYMX_BEATS:[],KAYMX_SUPABASE:{url:'https://test.supabase.co',publishableKey:'sb_publishable_fixture'},addEventListener(){}};
- vm.runInNewContext(read('beats.js'),{window:publicWindow,document:ui.document,URL,atob,Intl,Option,location:{href:'https://test.example/beats.html',origin:'https://test.example'},fetch:async(url)=>{assert.match(url,/price_cents,price_usd_cents,price_gbp_pence/);return reply(cards)},navigator:{clipboard:{}},innerWidth:1000});
- await tick();await tick();
- const result=ui.get('#beat-list').children;assert.equal(result.length,5);
+ async function loadStore(zone,language,storage=new Map(),storageDisabled=false){
+  const ui=fakeDom();
+  const regionalIntl={DateTimeFormat:()=>({resolvedOptions:()=>({timeZone:zone})}),Locale:Intl.Locale,NumberFormat:Intl.NumberFormat};
+  const localStorage={getItem:k=>{if(storageDisabled)throw Error('Blocked');return storage.get(k)||null},setItem:(k,v)=>{if(storageDisabled)throw Error('Blocked');storage.set(k,v)},removeItem:k=>{if(storageDisabled)throw Error('Blocked');storage.delete(k)}};
+  vm.runInNewContext(read('beats.js'),{window:publicWindow,document:ui.document,URL,atob,Intl:regionalIntl,Option,location:{href:'https://test.example/beats.html',origin:'https://test.example'},fetch:async(url)=>{assert.match(url,/price_cents,price_usd_cents,price_gbp_pence/);return reply(cards)},navigator:{language,clipboard:{}},localStorage,innerWidth:1000});
+  await tick();await tick();return ui;
+ }
  function find(n,cls){if(n.className===cls)return n;for(const c of n.children){const x=find(c,cls);if(x)return x}return null;}
  const money=n=>n.replace(/[\s\u00a0]/g,'');
- assert.match(money(find(result[0],'beat-price').textContent),/R499[,.]99/);assert.equal(find(result[1],'beat-price').textContent,'Request quote');assert.match(money(find(result[2],'beat-price').textContent),/R0/);
- const prices=find(result[0],'beat-prices').children.map(x=>money(x.textContent));assert.match(prices[1],/USD.*\$29[,.]99/);assert.match(prices[2],/GBP.*£23[,.]99/);
- assert.equal(find(result[3],'beat-prices').children.length,1);assert.match(money(find(result[3],'beat-price').textContent),/USD.*\$10/);assert.equal(find(result[3],'cta secondary').textContent,'Get licence');
- assert.match(money(find(result[4],'beat-price').textContent),/GBP.*£0/);
- const action=find(result[0],'cta secondary');action.handlers.click({});assert.match(ui.get('#order-request').value,/Listed price:/);assert.match(money(ui.get('#order-request').value),/R499[,.]99/);
- const order=ui.get('#order-options').children;assert.equal(order.length,3);order[1].children[0].handlers.change();assert.match(money(ui.get('#order-request').value),/USD.*\$29[,.]99/);order[2].children[0].handlers.change();assert.match(money(ui.get('#order-request').value),/GBP.*£23[,.]99/);
- for(const [sort,expected] of [['price-low-USD',['USD only fixture','Priced fixture']],['price-high-USD',['Priced fixture','USD only fixture']],['price-low-GBP',['GBP only fixture','Priced fixture']],['price-high-ZAR',['Priced fixture','Zero fixture']]]){
-  ui.get('#beat-sort').value=sort;ui.get('#beat-sort').handlers.change();assert.deepEqual(ui.get('#beat-list').children.slice(0,2).map(x=>find(x,'beat-card-title').textContent),expected);
+ const priceOf=(ui,index)=>money(find(ui.get('#beat-list').children[index],'beat-price').textContent);
+ const switchTo=(ui,value)=>{ui.get('#beat-currency').value=value;ui.get('#beat-currency').handlers.change()};
+ const orderFor=(ui,index)=>{find(ui.get('#beat-list').children[index],'cta secondary').handlers.click({});return money(ui.get('#order-request').value)};
+ for(const [zone,language,currency,pattern] of [
+  ['Africa/Johannesburg','en-US','ZAR',/^ZARR499[,.]99$/],
+  ['Europe/London','en-US','GBP',/^GBP£23\.99$/],
+  ['America/New_York','en-GB','USD',/^USD\$29\.99$/],
+  ['Europe/Paris','fr-FR','USD',/^USD\$29\.99$/],
+  ['Asia/Tokyo','ja-JP','USD',/^USD\$29\.99$/],
+  ['UTC','en-ZA','ZAR',/^ZARR499[,.]99$/],
+  ['Etc/UTC','en-GB','GBP',/^GBP£23\.99$/],
+  ['','en','USD',/^USD\$29\.99$/]
+ ]){
+  const region=await loadStore(zone,language);
+  assert.equal(region.get('#beat-currency-auto').textContent,'Automatic ('+currency+')');
+  assert.equal(region.get('#beat-currency').value,'auto');
+  assert.match(priceOf(region,0),pattern);
+  assert.equal(find(region.get('#beat-list').children[0],'beat-prices').children.length,1);
+  const dm=orderFor(region,0);assert.ok(dm.includes(priceOf(region,0)));assert.equal(region.get('#order-options').children.length,1);
  }
+ const preferences=new Map(),region=await loadStore('Africa/Johannesburg','en-ZA',preferences);
+ let result=region.get('#beat-list').children;assert.equal(result.length,5);
+ assert.match(priceOf(region,0),/^ZARR499[,.]99$/);assert.equal(priceOf(region,1),'Requestquote');assert.match(priceOf(region,2),/^ZARR0/);
+ assert.equal(priceOf(region,3),'Requestquote');assert.equal(find(result[3],'cta secondary').textContent,'Enquire');
+ assert.match(orderFor(region,3),/Preferredcurrency:ZAR/);
+ switchTo(region,'USD');assert.match(priceOf(region,0),/^USD\$29\.99$/);assert.match(priceOf(region,3),/^USD\$10\.00$/);
+ assert.equal(priceOf(region,2),'Requestquote');assert.match(orderFor(region,0),/Listedprice:USD\$29\.99/);
+ assert.equal(preferences.get('kaymx-store-currency'),'USD');
+ const restored=await loadStore('Africa/Johannesburg','en-ZA',preferences);assert.equal(restored.get('#beat-currency').value,'USD');assert.match(priceOf(restored,0),/^USD/);
+ switchTo(restored,'auto');assert.equal(preferences.has('kaymx-store-currency'),false);assert.match(priceOf(restored,0),/^ZAR/);
+ switchTo(region,'GBP');assert.match(priceOf(region,0),/^GBP£23\.99$/);assert.match(priceOf(region,4),/^GBP£0\.00$/);assert.match(orderFor(region,0),/Listedprice:GBP£23\.99/);
+ for(const [code,sort,expected] of [['USD','price-low',['USD only fixture','Priced fixture']],['USD','price-high',['Priced fixture','USD only fixture']],['GBP','price-low',['GBP only fixture','Priced fixture']],['ZAR','price-high',['Priced fixture','Zero fixture']]]){
+  switchTo(region,code);region.get('#beat-sort').value=sort;region.get('#beat-sort').handlers.change();assert.deepEqual(region.get('#beat-list').children.slice(0,2).map(x=>find(x,'beat-card-title').textContent),expected);
+  assert.equal(find(region.get('#beat-list').children[4],'beat-price').textContent,'Request quote');
+ }
+ const blocked=await loadStore('Europe/London','en-GB',new Map(),true);assert.match(priceOf(blocked,0),/^GBP/);switchTo(blocked,'USD');assert.match(priceOf(blocked,0),/^USD/);
  const audio=find(result[0],'beat-audio');audio.handlers.play();assert.equal(find(result[0],'beat-listen-prompt').hidden,false);
- console.log('PASS: ZAR/USD/GBP validation, draft save, price update with no audio upload, publish, all currency displays, blank/zero prices, independent currency sort, selectable DM currency and playback prompt.');
+ console.log('PASS: Studio prices preserved; South Africa, UK, US and worldwide defaults; locale fallback; one currency per listing; no silent conversion; missing and zero prices; matching enquiry/sort; saved/reset/blocked-storage preference; playback prompt.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
