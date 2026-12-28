@@ -113,7 +113,7 @@
       body.append(audio,prompt);
     }
     const bottom=el('div','beat-card-bottom'), amount=minPrice(beat);
-    bottom.append(el('strong','beat-price',Number.isFinite(amount)?'From '+priceLabel(amount,currency(beat.currency)):'Request quote'));
+    bottom.append(el('strong','beat-price',Number.isFinite(beat.listedPrice)?priceLabel(beat.listedPrice,currency(beat.currency)):Number.isFinite(amount)?'From '+priceLabel(amount,currency(beat.currency)):'Request quote'));
     const action=el('button','cta secondary',Number.isFinite(amount)?'Get licence':'Enquire');action.type='button';action.setAttribute('aria-haspopup','dialog');action.addEventListener('click',()=>openOrder(beat,action));bottom.append(action);
     body.append(bottom);card.append(cover,body);return card;
   };
@@ -143,12 +143,13 @@
       const key=cfg.publishableKey;let safeKey=key.startsWith('sb_publishable_');
       if(!safeKey&&key.startsWith('eyJ')){try{safeKey=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{}}
       if(!safeKey)return;
-      const base=cfg.url.replace(/\/$/,'');const path='/rest/v1/kaymx_public_beats?select=id,title,genre,subgenre,musical_key,bpm,preview_path,preview_seconds,published_at&order=published_at.desc';
+      const base=cfg.url.replace(/\/$/,'');const path='/rest/v1/kaymx_public_beats?select=id,title,genre,subgenre,musical_key,bpm,price_cents,preview_path,preview_seconds,published_at&order=published_at.desc';
       const res=await fetch(base+path,{headers:{apikey:key},cache:'no-store'});if(!res.ok)throw Error('Catalogue temporarily unavailable');
       const data=await res.json();if(!Array.isArray(data))throw Error('Invalid catalogue');
-      const incoming=data.filter(r=>typeof r.title==='string'&&r.title.trim()&&typeof r.id==='string'&&typeof r.preview_path==='string'&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.wav$/i.test(r.preview_path)&&r.preview_path.split('/')[0]===r.id&&Number(r.preview_seconds)>=2&&Number(r.preview_seconds)<=45).map(r=>({id:r.id,title:r.title,genre:r.genre,subgenre:r.subgenre,key:r.musical_key,bpm:r.bpm===null?null:Number(r.bpm),date:r.published_at,preview:base+'/storage/v1/object/public/kaymx-previews/'+r.preview_path,currency:'ZAR',licenses:[]}));
+      const incoming=data.filter(r=>typeof r.title==='string'&&r.title.trim()&&typeof r.id==='string'&&typeof r.preview_path==='string'&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.wav$/i.test(r.preview_path)&&r.preview_path.split('/')[0]===r.id&&Number(r.preview_seconds)>=2&&Number(r.preview_seconds)<=45).map(r=>{const cents=r.price_cents,listedPrice=Number.isInteger(cents)&&cents>=0&&cents<=999999999?cents/100:null;return {id:r.id,title:r.title,genre:r.genre,subgenre:r.subgenre,key:r.musical_key,bpm:r.bpm===null?null:Number(r.bpm),date:r.published_at,preview:base+'/storage/v1/object/public/kaymx-previews/'+r.preview_path,currency:'ZAR',listedPrice,licenses:listedPrice===null?[]:[{name:'Beat licence',price:listedPrice,terms:'Confirm licence terms and payment directly with KayMX.'}]};});
       beats=[...incoming,...beats.filter(b=>!incoming.some(r=>r.id===b.id))];refreshGenres();render();
     }catch(e){if(!beats.length){empty.hidden=false;empty.replaceChildren(el('h3','','Catalogue temporarily unavailable.'),el('p','','Please try again later, or contact KayMX on Instagram.'));const contact=el('a','cta secondary','Contact KayMX');contact.href='https://www.instagram.com/kaymx.mp3/';contact.target='_blank';contact.rel='noopener noreferrer';empty.append(contact);}}
   }
   loadPublished();
 })();
+
