@@ -34,3 +34,7 @@ The existing static website remains public. `Docs/studio.html` is intentionally 
 ## Beat pricing
 
 Apply `Studio/pricing-upgrade.sql` once to an existing project. Price is stored as a nullable integer number of South African rand cents in both the private draft and published catalogue. Blank prices remain "Request quote"; zero is a valid listed price. Saving a draft changes its private price, publishing includes the price, and the Update public price button on published beats updates both rows without regenerating the preview. Existing drafts and public listings remain untouched. No checkout or payment processing is added.
+
+### International pricing
+
+Apply `Studio/international-pricing-upgrade.sql` after the original pricing upgrade on an existing project. Enter independent optional ZAR, USD and GBP prices in the Studio. All are stored as integer minor units; existing ZAR values are unchanged. Unset currencies do not appear, and all blank prices show Request quote. Zero remains a valid price. Publish normally or select Update public prices to update all currencies without changing the audio. The public catalogue displays each entered currency, sorts by a selected currency (unpriced listings last), and lets the visitor select the currency for their Instagram licence enquiry. No exchange-rate conversions or checkout.
