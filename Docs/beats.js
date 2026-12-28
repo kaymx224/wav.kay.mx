@@ -39,9 +39,18 @@
     catch {return code + ' ' + price.toFixed(2);}
   };
   const licences = beat => Array.isArray(beat.licenses) && beat.licenses.length ? beat.licenses.filter(x => x && typeof x.name === 'string' && x.name.trim()) : [];
-  const minPrice = beat => {
-    const prices = licences(beat).map(l => l.price).filter(p => typeof p === 'number' && Number.isFinite(p) && p >= 0);
+  const priceColumns = {ZAR:'price_cents',USD:'price_usd_cents',GBP:'price_gbp_pence'};
+  const validPrice = p => typeof p === 'number' && Number.isFinite(p) && p >= 0;
+  const listedPrices = beat => Object.entries(beat.prices || {}).filter(([code,price])=>Object.hasOwn(priceColumns,code)&&validPrice(price));
+  const minPrice = (beat,code) => {
+    const prices = licences(beat).filter(l => currency(l.currency||beat.currency) === code).map(l => l.price).filter(validPrice);
     return prices.length ? Math.min(...prices) : Infinity;
+  };
+  const comparePrices = (a,b,code,direction) => {
+    const x=minPrice(a,code),y=minPrice(b,code);
+    if(!Number.isFinite(x))return Number.isFinite(y)?1:0;
+    if(!Number.isFinite(y))return -1;
+    return direction==='low'?x-y:y-x;
   };
   const source = Array.isArray(window.KAYMX_BEATS) ? window.KAYMX_BEATS : [];
   let beats = source.filter(b => b && typeof b.id === 'string' && typeof b.title === 'string' && b.title.trim() && b.available !== false);
@@ -66,7 +75,7 @@
     if (url) checkout.href = url; else checkout.removeAttribute('href');
     message.hidden = salesMode === 'checkout' && !!url;
     $('#copy-status').textContent = '';
-    request.value = 'Hi KayMX! I’m interested in "' + beat.title + '" (' + licence.name + ').' + (typeof licence.price === 'number' ? ' Listed price: ' + priceLabel(licence.price,currency(beat.currency)) + '.' : '') + ' Can we confirm availability, licence terms and payment?';
+    request.value = 'Hi KayMX! I’m interested in "' + beat.title + '" (' + licence.name + ').' + (typeof licence.price === 'number' ? ' Listed price: ' + currency(licence.currency||beat.currency) + ' ' + priceLabel(licence.price,currency(licence.currency||beat.currency)) + '.' : '') + ' Can we confirm availability, licence terms and payment?';
   };
   const openOrder = (beat, trigger) => {
     lastFocus = trigger;
@@ -78,7 +87,7 @@
       const label = el('label','licence-option');
       const radio = el('input'); radio.type='radio'; radio.name='licence'; radio.value=String(index); radio.checked=index===0;
       const info = el('span','licence-name',licence.name);
-      const price = el('strong','licence-price',priceLabel(licence.price,currency(beat.currency)));
+      const price = el('strong','licence-price',priceLabel(licence.price,currency(licence.currency||beat.currency)));
       label.append(radio,info,price); options.append(label);
       radio.addEventListener('change', () => updateOrder(beat,licence));
     });
@@ -112,17 +121,20 @@
       audio.addEventListener('error',()=>{audio.hidden=true;body.insertBefore(el('p','beat-description','Preview temporarily unavailable.'),audio)});
       body.append(audio,prompt);
     }
-    const bottom=el('div','beat-card-bottom'), amount=minPrice(beat);
-    bottom.append(el('strong','beat-price',Number.isFinite(beat.listedPrice)?priceLabel(beat.listedPrice,currency(beat.currency)):Number.isFinite(amount)?'From '+priceLabel(amount,currency(beat.currency)):'Request quote'));
-    const action=el('button','cta secondary',Number.isFinite(amount)?'Get licence':'Enquire');action.type='button';action.setAttribute('aria-haspopup','dialog');action.addEventListener('click',()=>openOrder(beat,action));bottom.append(action);
+    const bottom=el('div','beat-card-bottom'), prices=listedPrices(beat), amount=minPrice(beat,currency(beat.currency));
+    const priceList=el('div','beat-prices');
+    if(prices.length)for(const [code,price] of prices)priceList.append(el('strong','beat-price',code+' '+priceLabel(price,code)));
+    else priceList.append(el('strong','beat-price',Number.isFinite(beat.listedPrice)?priceLabel(beat.listedPrice,currency(beat.currency)):Number.isFinite(amount)?'From '+priceLabel(amount,currency(beat.currency)):'Request quote'));
+    bottom.append(priceList);
+    const action=el('button','cta secondary',licences(beat).some(l=>validPrice(l.price))?'Get licence':'Enquire');action.type='button';action.setAttribute('aria-haspopup','dialog');action.addEventListener('click',()=>openOrder(beat,action));bottom.append(action);
     body.append(bottom);card.append(cover,body);return card;
   };
   const render = () => {
     if(playing){playing.pause();playing=null;}
     const query=search.value.trim().toLowerCase();
     const result=beats.filter(b=>(!genre.value||b.genre===genre.value)&&[b.title,b.genre,b.subgenre,b.key,b.bpm,b.description].filter(v=>v!==undefined).join(' ').toLowerCase().includes(query));
-    if(sort.value==='price-low')result.sort((a,b)=>minPrice(a)-minPrice(b));
-    else if(sort.value==='price-high')result.sort((a,b)=>{const x=minPrice(a),y=minPrice(b);return (Number.isFinite(y)?y:-1)-(Number.isFinite(x)?x:-1)});
+    const priceSort=/^price-(low|high)-(ZAR|USD|GBP)$/.exec(sort.value);
+    if(priceSort)result.sort((a,b)=>comparePrices(a,b,priceSort[2],priceSort[1]));
     else if(sort.value==='name')result.sort((a,b)=>a.title.localeCompare(b.title));
     else result.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
     list.replaceChildren(...result.map(makeCard));
@@ -143,10 +155,10 @@
       const key=cfg.publishableKey;let safeKey=key.startsWith('sb_publishable_');
       if(!safeKey&&key.startsWith('eyJ')){try{safeKey=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{}}
       if(!safeKey)return;
-      const base=cfg.url.replace(/\/$/,'');const path='/rest/v1/kaymx_public_beats?select=id,title,genre,subgenre,musical_key,bpm,price_cents,preview_path,preview_seconds,published_at&order=published_at.desc';
+      const base=cfg.url.replace(/\/$/,'');const path='/rest/v1/kaymx_public_beats?select=id,title,genre,subgenre,musical_key,bpm,price_cents,price_usd_cents,price_gbp_pence,preview_path,preview_seconds,published_at&order=published_at.desc';
       const res=await fetch(base+path,{headers:{apikey:key},cache:'no-store'});if(!res.ok)throw Error('Catalogue temporarily unavailable');
       const data=await res.json();if(!Array.isArray(data))throw Error('Invalid catalogue');
-      const incoming=data.filter(r=>typeof r.title==='string'&&r.title.trim()&&typeof r.id==='string'&&typeof r.preview_path==='string'&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.wav$/i.test(r.preview_path)&&r.preview_path.split('/')[0]===r.id&&Number(r.preview_seconds)>=2&&Number(r.preview_seconds)<=45).map(r=>{const cents=r.price_cents,listedPrice=Number.isInteger(cents)&&cents>=0&&cents<=999999999?cents/100:null;return {id:r.id,title:r.title,genre:r.genre,subgenre:r.subgenre,key:r.musical_key,bpm:r.bpm===null?null:Number(r.bpm),date:r.published_at,preview:base+'/storage/v1/object/public/kaymx-previews/'+r.preview_path,currency:'ZAR',listedPrice,licenses:listedPrice===null?[]:[{name:'Beat licence',price:listedPrice,terms:'Confirm licence terms and payment directly with KayMX.'}]};});
+      const incoming=data.filter(r=>typeof r.title==='string'&&r.title.trim()&&typeof r.id==='string'&&typeof r.preview_path==='string'&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.wav$/i.test(r.preview_path)&&r.preview_path.split('/')[0]===r.id&&Number(r.preview_seconds)>=2&&Number(r.preview_seconds)<=45).map(r=>{const prices=Object.fromEntries(Object.entries(priceColumns).map(([code,col])=>{const cents=r[col];return [code,Number.isInteger(cents)&&cents>=0&&cents<=999999999?cents/100:null]}));return {id:r.id,title:r.title,genre:r.genre,subgenre:r.subgenre,key:r.musical_key,bpm:r.bpm===null?null:Number(r.bpm),date:r.published_at,preview:base+'/storage/v1/object/public/kaymx-previews/'+r.preview_path,currency:'ZAR',prices,licenses:Object.entries(prices).filter(([,price])=>validPrice(price)).map(([code,price])=>({name:'Beat licence — '+code,price,currency:code,terms:'Confirm licence terms and payment directly with KayMX.'}))};});
       beats=[...incoming,...beats.filter(b=>!incoming.some(r=>r.id===b.id))];refreshGenres();render();
     }catch(e){if(!beats.length){empty.hidden=false;empty.replaceChildren(el('h3','','Catalogue temporarily unavailable.'),el('p','','Please try again later, or contact KayMX on Instagram.'));const contact=el('a','cta secondary','Contact KayMX');contact.href='https://www.instagram.com/kaymx.mp3/';contact.target='_blank';contact.rel='noopener noreferrer';empty.append(contact);}}
   }
