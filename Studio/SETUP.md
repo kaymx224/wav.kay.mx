@@ -29,3 +29,8 @@ The existing static website remains public. `Docs/studio.html` is intentionally 
 - Master is uploaded to `kaymx-masters` with an authenticated owner token. Audio is decoded locally on the owner's device, and its private waveform stored with the private draft. The admin can reload the private original to regenerate the excerpt after sign-in. The public store reads only `kaymx_public_beats` and `kaymx-previews`.
 - The chosen excerpt is encoded as separate 32 kHz PCM WAV, with one-second linear fades. The length is limited to 2–45 seconds (two seconds is needed for both fades). All public previews can be downloaded or recorded; there is no technical way to prevent capture of playable sound. The full originals are not served by the public site and are never published to GitHub.
 - Removing a catalogue entry removes the generated public preview object where possible; old public preview copies may have been downloaded/cached. The master remains private. Keep your own backup copy of the masters. This is a single-owner studio, not automatic payment or delivery.
+
+
+## Beat pricing
+
+Apply `Studio/pricing-upgrade.sql` once to an existing project. Price is stored as a nullable integer number of South African rand cents in both the private draft and published catalogue. Blank prices remain "Request quote"; zero is a valid listed price. Saving a draft changes its private price, publishing includes the price, and the Update public price button on published beats updates both rows without regenerating the preview. Existing drafts and public listings remain untouched. No checkout or payment processing is added.
