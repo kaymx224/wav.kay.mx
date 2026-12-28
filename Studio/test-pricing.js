@@ -16,8 +16,8 @@ const uid='10000000-0000-4000-8000-000000000001';
 const preview=uid+'/20000000-0000-4000-8000-000000000002.wav';
 (async()=>{
  const {get,document}=fakeDom(),calls=[],stored=new Map();
- const row={id:uid,title:'Fixture',genre:'Trap',subgenre:'',musical_key:'A minor',bpm:140,duration:60,preview_start:0,preview_end:30,price_cents:null};
- const pub={id:uid,preview_path:preview,published_at:'2026-01-01',price_cents:null};
+ const row={id:uid,title:'Fixture',genre:'Trap',subgenre:'',musical_key:'A minor',bpm:140,duration:60,preview_start:0,preview_end:30,price_cents:null,price_usd_cents:null,price_gbp_pence:null};
+ const pub={id:uid,preview_path:preview,published_at:'2026-01-01',price_cents:null,price_usd_cents:null,price_gbp_pence:null};
  let masterUploads=0;
  const fetch=async(url,opts={})=>{const p=new URL(url),body=opts.body?JSON.parse(opts.body):null;calls.push({path:p.pathname,method:opts.method,body});
   if(p.pathname.endsWith('kaymx_studio_drafts')){if(opts.method==='PATCH')Object.assign(row,body);return reply([row]);}
@@ -27,29 +27,42 @@ const preview=uid+'/20000000-0000-4000-8000-000000000002.wav';
  };
  class XHR{constructor(){this.upload={};this.status=200;}open(method,url){this.url=url;}setRequestHeader(){}send(){masterUploads++;this.onload();}}
  const window={KAYMX_SUPABASE:{url:'https://test.supabase.co',publishableKey:'sb_publishable_fixture'},KAYMX_AUDIO:{validateSelection:(a,b)=>[a,b],encodePreview:()=>({seconds:30,blob:{}})}};
- const code=read('studio.js').replace('  init();','  window.__fixture={priceCents,details,saveDraft,setup(){saveSession({access_token:fakeJwt,refresh_token:"fake",expires_in:3600});current={...testRow};decoded={};publicRows.set(current.id,{...testPub});}}; init();');
+ const code=read('studio.js').replace('  init();','  window.__fixture={priceCents,details,saveDraft,loadDraft,setup(){saveSession({access_token:fakeJwt,refresh_token:"fake",expires_in:3600});current={...testRow};decoded={};publicRows.set(current.id,{...testPub});}}; init();');
  vm.runInNewContext(code,{window,document,URL,atob,Date,Map,fetch,XMLHttpRequest:XHR,crypto:{randomUUID:()=> '30000000-0000-4000-8000-000000000003'},location:{pathname:'/studio.html',search:'',hash:'',replace(){}},history:{replaceState(){}},sessionStorage:{setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k),getItem:k=>stored.get(k)||null},navigator:{clipboard:{}},fakeJwt,testRow:row,testPub:pub});
  await tick();const test=window.__fixture;test.setup();get('#beat-title').value='Fixture';get('#beat-genre').value='Trap';get('#beat-bpm').value='140';get('#start-sec').value='0';get('#end-sec').value='30';
  for(const [raw,expected] of [['',null],['0',0],['499.99',49999],['.50',50],['9999999.99',999999999]]){get('#beat-price').value=raw;assert.equal(test.priceCents(),expected)}
  for(const raw of ['-2','2.123','1e4','10000000.00','abc']){get('#beat-price').value=raw;assert.throws(()=>test.priceCents())}
- get('#beat-price').value='349.99';await test.saveDraft();assert.equal(row.price_cents,34999);
- get('#beat-price').value='599.50';get('#update-price').handlers.click({});await tick();await tick();assert.equal(row.price_cents,59950);assert.equal(pub.price_cents,59950);assert.equal(masterUploads,0);assert.equal(get('#studio-status').textContent,'Public price updated — no audio re-upload required.');
- get('#beat-price').value='';get('#update-price').handlers.click({});await tick();await tick();assert.equal(pub.price_cents,null);
- get('#beat-price').value='750.25';get('#beat-form').handlers.submit({preventDefault(){}});await tick();await tick();assert.equal(pub.price_cents,75025);assert.equal(masterUploads,1);
+ get('#beat-price').value='349.99';get('#beat-price-usd').value='29.50';get('#beat-price-gbp').value='0';
+ await test.saveDraft();assert.equal(row.price_cents,34999);assert.equal(row.price_usd_cents,2950);assert.equal(row.price_gbp_pence,0);
+ for(const id of ['beat-price-usd','beat-price-gbp']){get('#'+id).value='-1';assert.throws(()=>test.priceCents(id));get('#'+id).value='1.234';assert.throws(()=>test.priceCents(id))}
+ get('#beat-price-usd').value='';get('#beat-price-gbp').value='';
+
+ get('#beat-price').value='599.50';get('#beat-price-usd').value='42.75';get('#beat-price-gbp').value='31.25';get('#update-price').handlers.click({});await tick();await tick();assert.equal(row.price_cents,59950);assert.equal(pub.price_cents,59950);assert.equal(pub.price_usd_cents,4275);assert.equal(pub.price_gbp_pence,3125);assert.equal(row.price_usd_cents,4275);assert.equal(row.price_gbp_pence,3125);assert.equal(masterUploads,0);assert.equal(get('#studio-status').textContent,'Public prices updated — no audio re-upload required.');
+ get('#beat-price').value='';get('#beat-price-usd').value='';get('#beat-price-gbp').value='';get('#update-price').handlers.click({});await tick();await tick();assert.equal(pub.price_cents,null);assert.equal(pub.price_usd_cents,null);assert.equal(pub.price_gbp_pence,null);
+ get('#beat-price').value='750.25';get('#beat-price-usd').value='50.01';get('#beat-price-gbp').value='40.02';get('#beat-form').handlers.submit({preventDefault(){}});await tick();await tick();assert.equal(pub.price_cents,75025);assert.equal(pub.price_usd_cents,5001);assert.equal(pub.price_gbp_pence,4002);assert.equal(masterUploads,1);
  // Simulate the public page consuming the real API fields.
  const ui=fakeDom(),cards=[
-  {id:uid,title:'Priced fixture',genre:'Trap',bpm:140,musical_key:'Am',preview_path:preview,preview_seconds:30,price_cents:49999},
+  {id:uid,title:'Priced fixture',genre:'Trap',bpm:140,musical_key:'Am',preview_path:preview,preview_seconds:30,price_cents:49999,price_usd_cents:2999,price_gbp_pence:2399},
   {id:'40000000-0000-4000-8000-000000000004',title:'Quote fixture',genre:'Trap',bpm:110,musical_key:'C',preview_path:'40000000-0000-4000-8000-000000000004/50000000-0000-4000-8000-000000000005.wav',preview_seconds:30,price_cents:null},
-  {id:'60000000-0000-4000-8000-000000000006',title:'Zero fixture',genre:'Trap',bpm:110,musical_key:'C',preview_path:'60000000-0000-4000-8000-000000000006/70000000-0000-4000-8000-000000000007.wav',preview_seconds:30,price_cents:0}];
+  {id:'60000000-0000-4000-8000-000000000006',title:'Zero fixture',genre:'Trap',bpm:110,musical_key:'C',preview_path:'60000000-0000-4000-8000-000000000006/70000000-0000-4000-8000-000000000007.wav',preview_seconds:30,price_cents:0},
+  {id:'80000000-0000-4000-8000-000000000008',title:'USD only fixture',genre:'Trap',bpm:110,musical_key:'C',preview_path:'80000000-0000-4000-8000-000000000008/90000000-0000-4000-8000-000000000009.wav',preview_seconds:30,price_cents:null,price_usd_cents:1000,price_gbp_pence:null},
+  {id:'a0000000-0000-4000-8000-000000000008',title:'GBP only fixture',genre:'Trap',bpm:110,musical_key:'C',preview_path:'a0000000-0000-4000-8000-000000000008/b0000000-0000-4000-8000-000000000009.wav',preview_seconds:30,price_cents:null,price_usd_cents:null,price_gbp_pence:0}];
  function Option(text,value){this.textContent=text;this.value=value;}
  const publicWindow={KAYMX_STORE:{salesMode:'dm'},KAYMX_BEATS:[],KAYMX_SUPABASE:{url:'https://test.supabase.co',publishableKey:'sb_publishable_fixture'},addEventListener(){}};
- vm.runInNewContext(read('beats.js'),{window:publicWindow,document:ui.document,URL,atob,Intl,Option,location:{href:'https://test.example/beats.html',origin:'https://test.example'},fetch:async(url)=>{assert.match(url,/price_cents/);return reply(cards)},navigator:{clipboard:{}},innerWidth:1000});
+ vm.runInNewContext(read('beats.js'),{window:publicWindow,document:ui.document,URL,atob,Intl,Option,location:{href:'https://test.example/beats.html',origin:'https://test.example'},fetch:async(url)=>{assert.match(url,/price_cents,price_usd_cents,price_gbp_pence/);return reply(cards)},navigator:{clipboard:{}},innerWidth:1000});
  await tick();await tick();
- const result=ui.get('#beat-list').children;assert.equal(result.length,3);
+ const result=ui.get('#beat-list').children;assert.equal(result.length,5);
  function find(n,cls){if(n.className===cls)return n;for(const c of n.children){const x=find(c,cls);if(x)return x}return null;}
  const money=n=>n.replace(/[\s\u00a0]/g,'');
  assert.match(money(find(result[0],'beat-price').textContent),/R499[,.]99/);assert.equal(find(result[1],'beat-price').textContent,'Request quote');assert.match(money(find(result[2],'beat-price').textContent),/R0/);
+ const prices=find(result[0],'beat-prices').children.map(x=>money(x.textContent));assert.match(prices[1],/USD.*\$29[,.]99/);assert.match(prices[2],/GBP.*£23[,.]99/);
+ assert.equal(find(result[3],'beat-prices').children.length,1);assert.match(money(find(result[3],'beat-price').textContent),/USD.*\$10/);assert.equal(find(result[3],'cta secondary').textContent,'Get licence');
+ assert.match(money(find(result[4],'beat-price').textContent),/GBP.*£0/);
  const action=find(result[0],'cta secondary');action.handlers.click({});assert.match(ui.get('#order-request').value,/Listed price:/);assert.match(money(ui.get('#order-request').value),/R499[,.]99/);
+ const order=ui.get('#order-options').children;assert.equal(order.length,3);order[1].children[0].handlers.change();assert.match(money(ui.get('#order-request').value),/USD.*\$29[,.]99/);order[2].children[0].handlers.change();assert.match(money(ui.get('#order-request').value),/GBP.*£23[,.]99/);
+ for(const [sort,expected] of [['price-low-USD',['USD only fixture','Priced fixture']],['price-high-USD',['Priced fixture','USD only fixture']],['price-low-GBP',['GBP only fixture','Priced fixture']],['price-high-ZAR',['Priced fixture','Zero fixture']]]){
+  ui.get('#beat-sort').value=sort;ui.get('#beat-sort').handlers.change();assert.deepEqual(ui.get('#beat-list').children.slice(0,2).map(x=>find(x,'beat-card-title').textContent),expected);
+ }
  const audio=find(result[0],'beat-audio');audio.handlers.play();assert.equal(find(result[0],'beat-listen-prompt').hidden,false);
- console.log('PASS: rand cents validation, private save, price-only public update without upload, publish price, public exact price/quote/zero, DM amount and playback prompt.');
+ console.log('PASS: ZAR/USD/GBP validation, draft save, price update with no audio upload, publish, all currency displays, blank/zero prices, independent currency sort, selectable DM currency and playback prompt.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
