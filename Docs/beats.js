@@ -35,15 +35,45 @@
   const currency = value => /^[A-Z]{3}$/.test(value || '') ? value : 'ZAR';
   const priceLabel = (price, code) => {
     if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) return 'Request quote';
-    try {return new Intl.NumberFormat('en-ZA',{style:'currency',currency:code,maximumFractionDigits:2,minimumFractionDigits:0}).format(price);}
+    const locale={ZAR:'en-ZA',USD:'en-US',GBP:'en-GB'}[code]||'en-US';
+    try {return new Intl.NumberFormat(locale,{style:'currency',currency:code,maximumFractionDigits:2,minimumFractionDigits:2}).format(price);}
     catch {return code + ' ' + price.toFixed(2);}
   };
   const licences = beat => Array.isArray(beat.licenses) && beat.licenses.length ? beat.licenses.filter(x => x && typeof x.name === 'string' && x.name.trim()) : [];
   const priceColumns = {ZAR:'price_cents',USD:'price_usd_cents',GBP:'price_gbp_pence'};
   const validPrice = p => typeof p === 'number' && Number.isFinite(p) && p >= 0;
-  const listedPrices = beat => Object.entries(beat.prices || {}).filter(([code,price])=>Object.hasOwn(priceColumns,code)&&validPrice(price));
+  // Detect a regional default locally; do not request GPS or send an IP lookup.
+  function detectCurrency(){
+    let zone='';
+    try {zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch{}
+    if(['Africa/Johannesburg','Africa/Maseru','Africa/Mbabane'].includes(zone))return 'ZAR';
+    if(['Europe/London','Europe/Guernsey','Europe/Jersey','Europe/Isle_of_Man','GB','GB-Eire'].includes(zone))return 'GBP';
+    // Other real geographic time zones are charged the international USD rate.
+    // Fall back to an explicit browser locale region when no geographic zone is known.
+    if(zone.includes('/')&&!zone.startsWith('Etc/'))return 'USD';
+    let language='';
+    try {language=navigator.language||navigator.languages?.[0]||'';}catch{}
+    let region='';
+    try {region=new Intl.Locale(language).region||'';}catch{
+      region=language.match(/^[a-z]{2,3}(?:-[A-Za-z]{4})?-([A-Za-z]{2})(?:-|$)/i)?.[1]?.toUpperCase()||'';
+    }
+    if(['ZA','LS','SZ'].includes(region))return 'ZAR';
+    if(['GB','GG','JE','IM'].includes(region))return 'GBP';
+    return 'USD';
+  }
+  const currencySelect=$('#beat-currency'), automaticCurrency=detectCurrency(), preferenceKey='kaymx-store-currency';
+  $('#beat-currency-auto').textContent='Automatic ('+automaticCurrency+')';
+  const validChoice=value=>value==='auto'||Object.hasOwn(priceColumns,value);
+  let choice='auto';
+  try {const saved=localStorage.getItem(preferenceKey);if(validChoice(saved))choice=saved;}catch{}
+  currencySelect.value=choice;
+  let displayCurrency=choice==='auto'?automaticCurrency:choice;
+  const regionalLicences=(beat,code)=>licences(beat).filter(l=>currency(l.currency||beat.currency)===code);
+  const listedPrice=(beat,code)=>validPrice(beat.prices?.[code])?beat.prices[code]:currency(beat.currency)===code&&validPrice(beat.listedPrice)?beat.listedPrice:null;
   const minPrice = (beat,code) => {
-    const prices = licences(beat).filter(l => currency(l.currency||beat.currency) === code).map(l => l.price).filter(validPrice);
+    const exact=listedPrice(beat,code);
+    if(exact!==null)return exact;
+    const prices=regionalLicences(beat,code).map(l=>l.price).filter(validPrice);
     return prices.length ? Math.min(...prices) : Infinity;
   };
   const comparePrices = (a,b,code,direction) => {
@@ -75,14 +105,17 @@
     if (url) checkout.href = url; else checkout.removeAttribute('href');
     message.hidden = salesMode === 'checkout' && !!url;
     $('#copy-status').textContent = '';
-    request.value = 'Hi KayMX! I’m interested in "' + beat.title + '" (' + licence.name + ').' + (typeof licence.price === 'number' ? ' Listed price: ' + currency(licence.currency||beat.currency) + ' ' + priceLabel(licence.price,currency(licence.currency||beat.currency)) + '.' : '') + ' Can we confirm availability, licence terms and payment?';
+    request.value = 'Hi KayMX! I’m interested in "' + beat.title + '" (' + licence.name + ').' + (validPrice(licence.price) ? ' Listed price: ' + currency(licence.currency||beat.currency) + ' ' + priceLabel(licence.price,currency(licence.currency||beat.currency)) + '.' : ' Preferred currency: '+displayCurrency+'.') + ' Can we confirm availability, licence terms and payment?';
   };
   const openOrder = (beat, trigger) => {
     lastFocus = trigger;
     title.textContent = beat.title;
     options.replaceChildren();
-    const entries = licences(beat);
-    if (!entries.length) entries.push({name:'Enquire about licensing'});
+    const entries = regionalLicences(beat,displayCurrency);
+    if (!entries.length) {
+      const exact=listedPrice(beat,displayCurrency);
+      entries.push({name:(exact===null?'Enquire about licensing':'Beat licence')+' — '+displayCurrency,currency:displayCurrency,price:exact});
+    }
     entries.forEach((licence,index) => {
       const label = el('label','licence-option');
       const radio = el('input'); radio.type='radio'; radio.name='licence'; radio.value=String(index); radio.checked=index===0;
@@ -121,20 +154,18 @@
       audio.addEventListener('error',()=>{audio.hidden=true;body.insertBefore(el('p','beat-description','Preview temporarily unavailable.'),audio)});
       body.append(audio,prompt);
     }
-    const bottom=el('div','beat-card-bottom'), prices=listedPrices(beat), amount=minPrice(beat,currency(beat.currency));
+    const bottom=el('div','beat-card-bottom'), amount=minPrice(beat,displayCurrency), exact=listedPrice(beat,displayCurrency);
     const priceList=el('div','beat-prices');
-    if(prices.length)for(const [code,price] of prices)priceList.append(el('strong','beat-price',code+' '+priceLabel(price,code)));
-    else priceList.append(el('strong','beat-price',Number.isFinite(beat.listedPrice)?priceLabel(beat.listedPrice,currency(beat.currency)):Number.isFinite(amount)?'From '+priceLabel(amount,currency(beat.currency)):'Request quote'));
+    priceList.append(el('strong','beat-price',Number.isFinite(amount)?(exact===null?'From ':'')+displayCurrency+' '+priceLabel(amount,displayCurrency):'Request quote'));
     bottom.append(priceList);
-    const action=el('button','cta secondary',licences(beat).some(l=>validPrice(l.price))?'Get licence':'Enquire');action.type='button';action.setAttribute('aria-haspopup','dialog');action.addEventListener('click',()=>openOrder(beat,action));bottom.append(action);
+    const action=el('button','cta secondary',Number.isFinite(amount)?'Get licence':'Enquire');action.type='button';action.setAttribute('aria-haspopup','dialog');action.addEventListener('click',()=>openOrder(beat,action));bottom.append(action);
     body.append(bottom);card.append(cover,body);return card;
   };
   const render = () => {
     if(playing){playing.pause();playing=null;}
     const query=search.value.trim().toLowerCase();
     const result=beats.filter(b=>(!genre.value||b.genre===genre.value)&&[b.title,b.genre,b.subgenre,b.key,b.bpm,b.description].filter(v=>v!==undefined).join(' ').toLowerCase().includes(query));
-    const priceSort=/^price-(low|high)-(ZAR|USD|GBP)$/.exec(sort.value);
-    if(priceSort)result.sort((a,b)=>comparePrices(a,b,priceSort[2],priceSort[1]));
+    if(sort.value==='price-low'||sort.value==='price-high')result.sort((a,b)=>comparePrices(a,b,displayCurrency,sort.value==='price-low'?'low':'high'));
     else if(sort.value==='name')result.sort((a,b)=>a.title.localeCompare(b.title));
     else result.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
     list.replaceChildren(...result.map(makeCard));
@@ -145,6 +176,13 @@
       else { const reset=el('button','cta secondary','Clear filters');reset.type='button';reset.addEventListener('click',()=>{search.value='';genre.value='';render();search.focus()});empty.replaceChildren(el('h3','', 'No matching beats.'),el('p','','Try another search or genre.'),reset); }
     }
   };
+  currencySelect.addEventListener('change',()=>{
+    choice=validChoice(currencySelect.value)?currencySelect.value:'auto';
+    displayCurrency=choice==='auto'?automaticCurrency:choice;
+    currencySelect.value=choice;
+    try {if(choice==='auto')localStorage.removeItem(preferenceKey);else localStorage.setItem(preferenceKey,choice);}catch{}
+    render();
+  });
   search.addEventListener('input',render);genre.addEventListener('change',render);sort.addEventListener('change',render);render();
   // Anonymous visitors receive only the deliberately published metadata and capped preview files.
   async function loadPublished(){
