@@ -406,3 +406,6 @@ dialog[open]{animation:lift .25s ease-out}
 
 /* Show an Instagram enquiry only after a visitor plays a beat preview. */
 .beat-listen-prompt{display:grid;gap:8px;border-left:2px solid var(--cyan);background:#0c232847;padding:12px 12px 13px;font-size:.9rem;color:#d5e9eb}.beat-listen-prompt a{color:var(--cyan);font-weight:700;text-decoration:underline;text-underline-offset:3px}.beat-listen-prompt strong{font-size:.98rem}
+
+
+.beat-prices{display:grid;gap:5px;min-width:0}.beat-prices .beat-price{font-size:.95rem;white-space:normal;overflow-wrap:anywhere;line-height:1.3}.beat-card-bottom>.cta{flex-shrink:0}
