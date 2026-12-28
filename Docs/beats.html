@@ -7,13 +7,13 @@
 <title>Beats — KayMX | Beat Store</title>
 <meta name="description" content="Explore original beats by KayMX. Preview instrumentals, enquire about custom production and purchase available beats.">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=international-pricing">
+<link rel="stylesheet" href="style.css?v=regional-pricing">
 <script>document.documentElement.classList.add('js');try{let mode=localStorage.getItem('km-motion');if((mode||(matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'on'))==='off')document.documentElement.classList.add('still')}catch{}</script>
 <script defer src="store-config.js"></script>
 <script defer src="social.js"></script>
 <script defer src="beats-catalogue.js"></script>
 <script defer src="studio-config.js"></script>
-<script defer src="beats.js?v=international-pricing"></script>
+<script defer src="beats.js?v=regional-pricing"></script>
 </head>
 <body class="beats-page">
 <svg class="glyphs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -71,10 +71,13 @@
   </section>
   <section id="beat-catalogue" class="frame block beat-catalogue" aria-labelledby="catalogue-label">
     <div class="heading"><h2 id="catalogue-label"><span>Beat catalogue</span><i class="tricolor" aria-hidden="true"></i></h2><p id="beat-count" class="micro" aria-live="polite"></p></div>
+    <div class="beat-currency-bar">
+      <label class="beat-field beat-currency-field" for="beat-currency"><span class="micro">Currency</span><select id="beat-currency"><option id="beat-currency-auto" value="auto">Automatic</option><option value="ZAR">ZAR · South African rand</option><option value="USD">USD · US dollar</option><option value="GBP">GBP · British pound</option></select></label>
+    </div>
     <div class="beat-controls" id="beat-controls" hidden>
       <label class="beat-field"><span class="sr">Search beats</span><input id="beat-search" type="search" placeholder="Search beats, genre, key…" autocomplete="off"></label>
       <label class="beat-field"><span class="sr">Filter by genre</span><select id="beat-genre"><option value="">All genres</option></select></label>
-      <label class="beat-field"><span class="sr">Sort beats</span><select id="beat-sort"><option value="latest">Latest</option><option value="price-low-ZAR">ZAR: low to high</option><option value="price-high-ZAR">ZAR: high to low</option><option value="price-low-USD">USD: low to high</option><option value="price-high-USD">USD: high to low</option><option value="price-low-GBP">GBP: low to high</option><option value="price-high-GBP">GBP: high to low</option><option value="name">Name: A–Z</option></select></label>
+      <label class="beat-field"><span class="sr">Sort beats</span><select id="beat-sort"><option value="latest">Latest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A–Z</option></select></label>
     </div>
     <div id="beat-list" class="beat-grid" aria-live="polite"></div>
     <div id="beat-empty" class="beat-empty">
